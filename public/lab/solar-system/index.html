@@ -1,0 +1,839 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Helios · Solar System</title>
+<meta name="description" content="An interactive solar system explorer. Fly to each planet, run time forward and watch the live readouts.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #04050a; --panel: rgba(10, 13, 20, 0.74); --line: rgba(255, 255, 255, 0.08);
+    --text: #e6e8ee; --muted: #7f8699; --amber: #f0b45a; --cyan: #5fd3ff; --red: #ff6b5b; --green: #7ee0a1;
+    --mono: 'JetBrains Mono', ui-monospace, monospace; --sans: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); color: var(--text); font-family: var(--sans); }
+  canvas#c { position: fixed; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; }
+  canvas#c:active { cursor: grabbing; }
+  svg#leaders { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  #tags { position: fixed; inset: 0; pointer-events: none; }
+  .tag { position: absolute; transform: translate(-50%, -100%); font: 600 10.5px var(--mono); letter-spacing: .12em; color: rgba(220, 226, 240, .8); text-transform: uppercase; white-space: nowrap; padding-bottom: 6px; pointer-events: auto; cursor: pointer; transition: opacity .25s; }
+  .tag::after { content: ''; position: absolute; left: 50%; bottom: 0; width: 1px; height: 5px; background: rgba(220, 226, 240, .45); }
+  .tag:hover { color: var(--amber); }
+  .call { position: absolute; padding: 7px 11px 8px; background: rgba(8, 10, 16, .84); border-left: 2px solid var(--amber); white-space: nowrap; pointer-events: none; transition: opacity .3s; }
+  .call .n { font: 800 13px var(--sans); letter-spacing: .14em; text-transform: uppercase; }
+  .call .v { font: 500 11.5px/1.5 var(--mono); color: #c9cdd8; margin-top: 3px; }
+  .call .v b { color: var(--amber); font-weight: 500; }
+
+  .panel { background: var(--panel); border: 1px solid var(--line); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); position: relative; }
+  .panel::before, .panel::after { content: ''; position: absolute; width: 8px; height: 8px; border-color: rgba(240, 180, 90, .55); border-style: solid; }
+  .panel::before { left: -1px; top: -1px; border-width: 1px 0 0 1px; }
+  .panel::after { right: -1px; bottom: -1px; border-width: 0 1px 1px 0; }
+  .ph { font: 700 10px/1 var(--sans); letter-spacing: .14em; color: var(--muted); text-transform: uppercase; display: flex; justify-content: space-between; align-items: center; }
+  .ph em { font-style: normal; color: var(--amber); }
+
+  #left { position: fixed; left: 14px; top: 14px; width: 226px; display: flex; flex-direction: column; gap: 10px; }
+  #title h1 { margin: 0; font: 800 20px/1 var(--sans); letter-spacing: .2em; }
+  #title h1 i { font-style: normal; color: var(--amber); }
+  #title p { margin: 7px 0 0; font: 600 9.5px/1.45 var(--sans); letter-spacing: .14em; color: var(--muted); text-transform: uppercase; }
+  #bodies { padding: 5px 0; }
+  .body { display: grid; grid-template-columns: 24px 14px 1fr auto; align-items: center; gap: 6px; padding: 6px 12px 6px 10px; cursor: pointer; border-left: 2px solid transparent; }
+  .body:hover { background: rgba(255, 255, 255, .03); }
+  .body .k { font: 500 10.5px var(--mono); color: var(--muted); }
+  .body .sw { width: 10px; height: 10px; border-radius: 50%; }
+  .body .t { font: 700 12.5px var(--sans); letter-spacing: .06em; }
+  .body .d { font: 500 10px var(--mono); color: var(--muted); }
+  .body.on { border-left-color: var(--amber); background: rgba(240, 180, 90, .06); }
+  .body.on .k, .body.on .t { color: var(--amber); }
+  .box { padding: 10px; }
+  .disp { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; margin-top: 9px; }
+  .chip { font: 700 9.5px/1 var(--sans); letter-spacing: .08em; padding: 7px 8px; border: 1px solid var(--line); background: rgba(255, 255, 255, .02); color: #c7cbd6; cursor: pointer; text-transform: uppercase; user-select: none; }
+  .chip:hover { border-color: rgba(240, 180, 90, .4); }
+  .chip kbd { float: right; font: 500 9px var(--mono); color: var(--muted); }
+  .chip.on { color: #17130f; background: var(--amber); border-color: var(--amber); }
+  .chip.on kbd { color: #3b2c14; }
+
+  #right { position: fixed; right: 14px; top: 14px; width: 262px; display: flex; flex-direction: column; gap: 8px; }
+  #right .panel { padding: 11px 12px 12px; }
+  #p-name { font: 800 30px/1 var(--sans); letter-spacing: .1em; margin-top: 9px; text-transform: uppercase; }
+  #p-type { display: inline-block; margin-top: 8px; padding: 3px 8px; font: 700 9.5px var(--sans); letter-spacing: .12em; text-transform: uppercase; color: #12100c; background: var(--amber); }
+  #p-desc { margin-top: 9px; font: 400 12px/1.55 var(--sans); color: #b8bfcd; }
+  .row { display: flex; justify-content: space-between; font: 600 10px/2 var(--sans); letter-spacing: .08em; color: var(--muted); text-transform: uppercase; border-bottom: 1px solid rgba(255, 255, 255, .04); }
+  .row:last-child { border-bottom: 0; }
+  .row b { font: 500 11.5px var(--mono); color: var(--text); letter-spacing: 0; text-transform: none; }
+  .row b.c { color: var(--cyan); } .row b.a { color: var(--amber); }
+  .big { font: 500 25px/1.1 var(--mono); margin-top: 8px; letter-spacing: -.02em; }
+  .big small { font: 500 10px var(--sans); color: var(--muted); letter-spacing: .08em; margin-left: 4px; }
+  .sub { font: 500 11px var(--mono); color: var(--muted); margin-top: 3px; }
+  .bar { height: 5px; background: rgba(255, 255, 255, .07); margin: 9px 0 2px; position: relative; overflow: hidden; }
+  .bar i { position: absolute; inset: 0 auto 0 0; background: linear-gradient(90deg, #c97a2b, var(--amber)); }
+  .sizes { display: flex; align-items: flex-end; gap: 6px; height: 46px; margin-top: 10px; }
+  .sizes i { flex: 1; border-radius: 50% 50% 0 0 / 100% 100% 0 0; background: rgba(255, 255, 255, .12); min-height: 2px; transition: background .3s; }
+  .sizes i.on { background: var(--amber); box-shadow: 0 0 10px rgba(240, 180, 90, .5); }
+
+  #timebar { position: fixed; left: 14px; right: 14px; bottom: 12px; padding: 10px 14px; display: grid; grid-template-columns: auto 1fr auto; gap: 18px; align-items: center; }
+  #date { font: 500 22px var(--mono); letter-spacing: .02em; }
+  #date small { display: block; font: 600 9.5px var(--sans); letter-spacing: .14em; color: var(--muted); text-transform: uppercase; margin-top: 3px; }
+  #speeds { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; }
+  #speeds button { font: 700 10px var(--sans); letter-spacing: .08em; padding: 8px 12px; border: 1px solid var(--line); background: rgba(255, 255, 255, .02); color: #c7cbd6; cursor: pointer; text-transform: uppercase; }
+  #speeds button.on { background: var(--amber); color: #17130f; border-color: var(--amber); }
+  #speeds button:hover { border-color: rgba(240, 180, 90, .45); }
+  #orbitstrip { width: 280px; }
+  #orbitstrip .ph { margin-bottom: 6px; }
+  #copy { position: fixed; right: 16px; bottom: 2px; font: 500 9px var(--sans); color: #4b5163; letter-spacing: .06em; }
+
+  #loader { position: fixed; inset: 0; z-index: 10; display: grid; place-items: center; background: radial-gradient(110% 80% at 50% 40%, #141824 0%, #05060b 62%, #020306 100%); transition: opacity .8s, visibility 0s .9s; }
+  #loader.done { opacity: 0; visibility: hidden; pointer-events: none; }
+  #loader .in { display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 0 24px; text-align: center; }
+  #loader svg { width: 78px; filter: drop-shadow(0 0 22px rgba(255, 170, 70, .45)); }
+  #loader h2 { margin: 0; font: 800 24px var(--sans); letter-spacing: .38em; }
+  #loader h2 i { font-style: normal; color: var(--amber); }
+  #loader p { margin: 0; max-width: 460px; color: #aab0bf; font: 400 12.5px/1.6 var(--sans); }
+  #loader .k { font: 500 10.5px var(--mono); color: var(--muted); }
+  #enter { margin-top: 6px; padding: 12px 34px 13px; border: 0; border-radius: 999px; cursor: pointer; font: 800 13px var(--sans); letter-spacing: .16em; color: #12100c;
+           background: linear-gradient(90deg, #ffe08a, #f0b45a 45%, #ff7a52 80%); box-shadow: 0 8px 28px rgba(240, 160, 80, .35); }
+  #enter:disabled { opacity: .45; cursor: default; }
+  #load-msg { font: 500 11px var(--mono); color: var(--muted); min-height: 1em; }
+
+  @media (max-width: 1080px) { #right { display: none; } #orbitstrip { display: none; } #timebar { grid-template-columns: auto 1fr; } }
+  @media (max-width: 680px) {
+    #left { left: 10px; right: 10px; width: auto; top: 10px; }
+    #bodies { display: grid; grid-template-columns: repeat(3, 1fr); }
+    .body { grid-template-columns: 12px 1fr; padding: 6px 8px; } .body .k, .body .d { display: none; }
+    #display { display: none; }
+    #timebar { left: 10px; right: 10px; grid-template-columns: 1fr; gap: 8px; }
+    #date { font-size: 18px; }
+  }
+  /* 공방 목록으로 돌아가는 링크 (hwonda.com 에 올리면서 추가) */
+  #lab-back { display: block; width: fit-content; margin-top: 8px; font-size: 11px; font-weight: 600; line-height: 1; letter-spacing: .06em; color: inherit; opacity: .6; text-decoration: none; pointer-events: auto; cursor: pointer; }
+  #lab-back:hover { opacity: 1; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<canvas id="c"></canvas>
+<svg id="leaders"></svg>
+<div id="tags"></div>
+
+<div id="left">
+  <div id="title"><h1>HELIOS<i>·</i></h1><p>Solar system<br>explorer</p><a id="lab-back" href="/fe/lab">← 공방</a></div>
+  <div class="panel" id="bodies"></div>
+  <div class="panel box" id="display"><div class="ph">Display</div><div class="disp" id="disp"></div></div>
+</div>
+
+<div id="right">
+  <div class="panel">
+    <div class="ph"><span id="p-idx">00 · Star</span><em id="p-focus">FOCUS</em></div>
+    <div id="p-name">Sun</div>
+    <div id="p-type">G2V star</div>
+    <div id="p-desc"></div>
+  </div>
+  <div class="panel"><div class="ph">Physical</div><div id="p-phys"></div>
+    <div class="sizes" id="sizes"></div></div>
+  <div class="panel"><div class="ph">Live <em id="p-live">TRACKING</em></div>
+    <div class="big"><span id="l-dist">0.000</span><small id="l-unit">AU FROM EARTH</small></div>
+    <div class="sub" id="l-light">light time —</div>
+    <div class="row" style="margin-top:8px"><span id="n-prog">Orbit progress</span> <b class="a" id="l-prog">0%</b></div>
+    <div class="bar"><i id="l-bar" style="width:0%"></i></div>
+    <div class="row"><span id="n-lon">Heliocentric lon.</span> <b class="c" id="l-lon">0°</b></div>
+    <div class="row"><span id="n-vel">Orbital speed</span> <b id="l-vel">0 km/s</b></div>
+  </div>
+</div>
+
+<div class="panel" id="timebar">
+  <div id="date">2026.11.19<small id="date-sub">today · real positions</small></div>
+  <div id="speeds"></div>
+  <div id="orbitstrip"><div class="ph">Inner planets <em id="yr">1 yr = 0 s</em></div><div class="bar" style="margin:0"><i id="earth-yr" style="width:0%;background:linear-gradient(90deg,#2b6fd0,#5fd3ff)"></i></div></div>
+</div>
+<div id="copy">Procedural textures · Three.js r170 · distances and sizes not to scale</div>
+
+<div id="loader">
+  <div class="in">
+    <svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="15" fill="#f0b45a"/><ellipse cx="50" cy="50" rx="44" ry="15" fill="none" stroke="#f0b45a" stroke-width="2.5" transform="rotate(-18 50 50)"/><circle cx="88" cy="38" r="4.5" fill="#5fd3ff"/></svg>
+    <h2>HELIOS<i>·</i></h2>
+    <p>태양과 여덟 행성을 오늘 날짜의 실제 궤도 위치에 놓았습니다. 행성을 골라 가까이 가 보고, 시간을 빠르게 돌려 보세요.</p>
+    <div class="k">드래그 회전 · 휠 확대 · 0–8 천체 선택 · O 궤도 · L 라벨 · B 소행성대 · T 턴테이블 · R 궤적 · G 은하 공전 · Space 정지</div>
+    <button id="enter" disabled>LOADING</button>
+    <div id="load-msg"></div>
+  </div>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+
+const $ = (id) => document.getElementById(id);
+const lerp = (a, b, t) => a + (b - a) * t;
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+const eio = (t) => (t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+const TAU = Math.PI * 2, DEG = Math.PI / 180;
+let seed = 7; const rand = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
+const nextFrame = () => new Promise((r) => requestAnimationFrame(() => r()));
+const msg = (s) => ($('load-msg').textContent = s);
+
+// ---------------------------------------------------------------- data (real values; visual radii/orbits compressed)
+const BODIES = [
+  { id: 'sun', name: 'Sun', ko: '태양', type: 'G2V star', color: '#ffb347', r: 9, a: 0, P: 0, rot: 609.1, tilt: 7.25, L0: 0,
+    desc: '태양계 질량의 99.8%를 차지하는 G형 주계열성. 목성·토성에 끌려 태양계 질량중심 주위를 돌고, 태양계 전체를 이끌고 은하 중심을 약 2억 3천만 년에 한 바퀴 공전합니다.',
+    phys: [['Radius', '696,340 km'], ['Mass', '333,000 × Earth'], ['Surface temp', '5,500 °C'], ['Rotation', '25.4 d (equator)'], ['Galactic orbit', '≈ 230 Myr'], ['Galactic speed', '≈ 230 km/s'], ['Age', '4.6 Gyr']], rkm: 696340 },
+  { id: 'mercury', name: 'Mercury', ko: '수성', type: 'Terrestrial', color: '#9a9590', r: .75, a: 18, au: .387, P: 87.97, rot: 1407.6, tilt: .03, L0: 252.25, v: 47.4,
+    desc: '태양에 가장 가까운 행성. 대기가 거의 없어 낮 430°C, 밤 −180°C로 온도 차가 큽니다.',
+    phys: [['Radius', '2,439.7 km'], ['Mass', '0.055 × Earth'], ['Gravity', '3.7 m/s²'], ['Year', '88.0 d'], ['Day', '58.6 d'], ['Axial tilt', '0.03°'], ['Moons', '0'], ['Mean temp', '167 °C']], rkm: 2439.7 },
+  { id: 'venus', name: 'Venus', ko: '금성', type: 'Terrestrial', color: '#e2c27f', r: 1.35, a: 25, au: .723, P: 224.7, rot: -5832.5, tilt: 177.4, L0: 181.98, v: 35.0,
+    desc: '두꺼운 이산화탄소 대기의 온실효과로 수성보다 뜨겁습니다. 다른 행성과 반대 방향으로 자전합니다.',
+    phys: [['Radius', '6,051.8 km'], ['Mass', '0.815 × Earth'], ['Gravity', '8.87 m/s²'], ['Year', '224.7 d'], ['Day', '243 d (retro)'], ['Axial tilt', '177.4°'], ['Moons', '0'], ['Mean temp', '464 °C']], rkm: 6051.8 },
+  { id: 'earth', name: 'Earth', ko: '지구', type: 'Terrestrial', color: '#4a90e2', r: 1.45, a: 33, au: 1.0, P: 365.256, rot: 23.93, tilt: 23.44, L0: 100.46, v: 29.8,
+    desc: '액체 상태의 물이 표면에 있고 생명이 확인된 유일한 행성. 달 하나가 자전축을 안정시켜 줍니다.',
+    phys: [['Radius', '6,371 km'], ['Mass', '1.000 × Earth'], ['Gravity', '9.81 m/s²'], ['Year', '365.25 d'], ['Day', '23.9 h'], ['Axial tilt', '23.44°'], ['Moons', '1'], ['Mean temp', '15 °C']], rkm: 6371 },
+  { id: 'mars', name: 'Mars', ko: '화성', type: 'Terrestrial', color: '#d0603b', r: .95, a: 42, au: 1.524, P: 686.98, rot: 24.62, tilt: 25.19, L0: 355.45, v: 24.1,
+    desc: '산화철 먼지 때문에 붉게 보입니다. 태양계에서 가장 높은 화산인 올림푸스 산이 있습니다.',
+    phys: [['Radius', '3,389.5 km'], ['Mass', '0.107 × Earth'], ['Gravity', '3.71 m/s²'], ['Year', '687.0 d'], ['Day', '24.6 h'], ['Axial tilt', '25.19°'], ['Moons', '2'], ['Mean temp', '−65 °C']], rkm: 3389.5 },
+  { id: 'jupiter', name: 'Jupiter', ko: '목성', type: 'Gas giant', color: '#d8b48a', r: 5.2, a: 74, au: 5.203, P: 4332.6, rot: 9.93, tilt: 3.13, L0: 34.40, v: 13.1,
+    desc: '지구 1,300개가 들어가는 가장 큰 행성. 대적점은 수백 년째 이어지는 거대한 폭풍입니다.',
+    phys: [['Radius', '69,911 km'], ['Mass', '317.8 × Earth'], ['Gravity', '24.79 m/s²'], ['Year', '11.86 yr'], ['Day', '9.9 h'], ['Axial tilt', '3.13°'], ['Moons', '95+'], ['Mean temp', '−110 °C']], rkm: 69911 },
+  { id: 'saturn', name: 'Saturn', ko: '토성', type: 'Gas giant', color: '#e3cf9c', r: 4.4, a: 100, au: 9.537, P: 10759, rot: 10.7, tilt: 26.73, L0: 49.94, v: 9.7,
+    desc: '얼음과 암석 조각으로 된 고리가 가장 뚜렷한 행성. 평균 밀도가 물보다 낮습니다.',
+    phys: [['Radius', '58,232 km'], ['Mass', '95.2 × Earth'], ['Gravity', '10.44 m/s²'], ['Year', '29.46 yr'], ['Day', '10.7 h'], ['Axial tilt', '26.73°'], ['Moons', '274'], ['Mean temp', '−140 °C']], rkm: 58232 },
+  { id: 'uranus', name: 'Uranus', ko: '천왕성', type: 'Ice giant', color: '#9fd8dd', r: 2.7, a: 124, au: 19.19, P: 30687, rot: -17.24, tilt: 97.77, L0: 313.23, v: 6.8,
+    desc: '자전축이 98° 기울어 거의 누운 채로 공전합니다. 메탄 대기가 붉은빛을 흡수해 청록색으로 보입니다.',
+    phys: [['Radius', '25,362 km'], ['Mass', '14.5 × Earth'], ['Gravity', '8.69 m/s²'], ['Year', '84.0 yr'], ['Day', '17.2 h (retro)'], ['Axial tilt', '97.77°'], ['Moons', '28+'], ['Mean temp', '−195 °C']], rkm: 25362 },
+  { id: 'neptune', name: 'Neptune', ko: '해왕성', type: 'Ice giant', color: '#4b70dd', r: 2.6, a: 145, au: 30.07, P: 60190, rot: 16.11, tilt: 28.32, L0: 304.88, v: 5.4,
+    desc: '태양에서 가장 먼 행성. 초속 약 600 m의 바람이 부는, 태양계에서 바람이 가장 빠른 곳입니다.',
+    phys: [['Radius', '24,622 km'], ['Mass', '17.1 × Earth'], ['Gravity', '11.15 m/s²'], ['Year', '164.8 yr'], ['Day', '16.1 h'], ['Axial tilt', '28.32°'], ['Moons', '16'], ['Mean temp', '−200 °C']], rkm: 24622 },
+];
+const MASS = { mercury: 1.66e-7, venus: 2.448e-6, earth: 3.04e-6, mars: 3.227e-7, jupiter: 9.545e-4, saturn: 2.858e-4, uranus: 4.366e-5, neptune: 5.151e-5 };   // solar masses (Earth incl. Moon)
+BODIES.forEach((B) => (B.m = MASS[B.id] || 0));
+const R_SUN_AU = 0.00465047, WOBBLE = .45;            // Sun's barycentric wobble, drawn at 45% (distances are compressed)
+const GAL_SPEED = 55;                                  // visual units per year along the galactic orbit (compressed)
+const GAL_DIR = new THREE.Vector3(Math.cos(60 * Math.PI / 180) * Math.cos(300 * Math.PI / 180), Math.sin(60 * Math.PI / 180), -Math.cos(60 * Math.PI / 180) * Math.sin(300 * Math.PI / 180)).normalize();   // ecliptic is ~60 deg to the galactic motion
+const J2000 = Date.UTC(2000, 0, 1, 12);
+const todayDays = (Date.now() - J2000) / 86400000;
+
+// ---------------------------------------------------------------- renderer / scene
+const canvas = $('c');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.toneMapping = THREE.AgXToneMapping;
+renderer.toneMappingExposure = 1.05;
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x020308);
+const camera = new THREE.PerspectiveCamera(38, innerWidth / innerHeight, 0.05, 6000);
+camera.position.set(40, 520, 760);
+const controls = new OrbitControls(camera, canvas);
+controls.enableDamping = true; controls.dampingFactor = 0.07;
+controls.minDistance = 3; controls.maxDistance = 900;
+controls.autoRotateSpeed = 0.35;
+const sys = new THREE.Group(); scene.add(sys);      // everything that travels with the Sun
+const composer = new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene, camera));
+const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.62, 0.5, 0.95);
+composer.addPass(bloom);
+composer.addPass(new OutputPass());
+
+scene.add(new THREE.AmbientLight(0x3a4870, 0.06));
+const sunLight = new THREE.PointLight(0xfff1dc, 3.4, 0, 0);
+scene.add(sunLight);
+
+// ---------------------------------------------------------------- noise (CPU, for textures)
+function hash3(i, j, k) {
+  let h = Math.imul(i, 374761393) ^ Math.imul(j, 668265263) ^ Math.imul(k, 1274126177);
+  h = Math.imul(h ^ (h >>> 13), 1103515245); h ^= h >>> 16;
+  return (h >>> 0) / 4294967295;
+}
+function noise3(x, y, z) {
+  const xi = Math.floor(x), yi = Math.floor(y), zi = Math.floor(z);
+  const xf = x - xi, yf = y - yi, zf = z - zi;
+  const u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf), w = zf * zf * (3 - 2 * zf);
+  const c000 = hash3(xi, yi, zi), c100 = hash3(xi + 1, yi, zi), c010 = hash3(xi, yi + 1, zi), c110 = hash3(xi + 1, yi + 1, zi);
+  const c001 = hash3(xi, yi, zi + 1), c101 = hash3(xi + 1, yi, zi + 1), c011 = hash3(xi, yi + 1, zi + 1), c111 = hash3(xi + 1, yi + 1, zi + 1);
+  const x00 = c000 + (c100 - c000) * u, x10 = c010 + (c110 - c010) * u, x01 = c001 + (c101 - c001) * u, x11 = c011 + (c111 - c011) * u;
+  const y0 = x00 + (x10 - x00) * v, y1 = x01 + (x11 - x01) * v;
+  return y0 + (y1 - y0) * w;
+}
+function fbm(x, y, z, oct = 5, lac = 2.03, gain = .5) {
+  let a = .5, f = 1, s = 0, n = 0;
+  for (let i = 0; i < oct; i++) { s += a * noise3(x * f + i * 17.1, y * f - i * 9.3, z * f + i * 3.7); n += a; a *= gain; f *= lac; }
+  return s / n;
+}
+const mix3 = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+const hex = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+function ramp(stops, t) {   // stops: [[t, '#rrggbb'], ...]
+  t = clamp(t);
+  for (let i = 0; i < stops.length - 1; i++) if (t <= stops[i + 1][0]) return mix3(hex(stops[i][1]), hex(stops[i + 1][1]), (t - stops[i][0]) / (stops[i + 1][0] - stops[i][0]));
+  return hex(stops[stops.length - 1][1]);
+}
+// paint an equirectangular map. fn(x,y,z,lat,lon) -> [r,g,b,(a)] (0-255)
+function paint(w, h, fn, alpha = false) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const ctx = c.getContext('2d'); const img = ctx.createImageData(w, h); const d = img.data;
+  for (let py = 0; py < h; py++) {
+    const lat = (.5 - (py + .5) / h) * Math.PI, cl = Math.cos(lat), sl = Math.sin(lat);
+    for (let px = 0; px < w; px++) {
+      const lon = ((px + .5) / w) * TAU - Math.PI;
+      const o = fn(cl * Math.cos(lon), sl, cl * Math.sin(lon), lat, lon);
+      const k = (py * w + px) * 4;
+      d[k] = o[0]; d[k + 1] = o[1]; d[k + 2] = o[2]; d[k + 3] = alpha ? o[3] : 255;
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  return t;
+}
+const linTex = (t) => { t.colorSpace = THREE.NoColorSpace; return t; };
+
+// ---------------------------------------------------------------- planet texture painters
+const P = {
+  mercury: () => paint(512, 256, (x, y, z) => {
+    const n = fbm(x * 3, y * 3, z * 3, 6), cr = Math.pow(1 - Math.abs(fbm(x * 9 + 4, y * 9, z * 9, 3) * 2 - 1), 6);
+    const v = .42 + n * .38 - cr * .12 + Math.pow(fbm(x * 22, y * 22, z * 22, 2), 3) * .25;
+    return ramp([[0, '#3c3a38'], [.5, '#8a857e'], [1, '#d3cdc3']], v);
+  }),
+  venus: () => paint(512, 256, (x, y, z, lat) => {
+    const wx = fbm(x * 2, y * 2, z * 2, 4) * 2.2;
+    const n = fbm(x * 1.5 + wx, y * 5 + wx * .6, z * 1.5 - wx, 5);
+    return ramp([[0, '#9d7a43'], [.45, '#d9b878'], [.75, '#f1dca8'], [1, '#fff3d4']], n * 1.1 - .05 + Math.sin(lat * 7 + wx) * .05);
+  }),
+  earth: () => {
+    const W = 1024, H = 512, land = new Float32Array(W * H);
+    const col = paint(W, H, (x, y, z, lat, lon) => {
+      const n = fbm(x * 1.7 + 3, y * 1.7, z * 1.7, 6) + .22 * (fbm(x * 6, y * 6, z * 6, 4) - .5);
+      const al = Math.abs(lat) / (Math.PI / 2);
+      const px = Math.round(((lon + Math.PI) / TAU) * W - .5), py = Math.round((.5 - lat / Math.PI) * H - .5);
+      const isLand = n > .545; land[clamp(py, 0, H - 1) * W + clamp(px, 0, W - 1)] = isLand ? 1 : 0;
+      if (al > .86 + fbm(x * 8, y * 8, z * 8, 3) * .08) return [236, 242, 248];
+      if (!isLand) { const depth = clamp((.545 - n) * 5); return ramp([[0, '#2f78b8'], [.35, '#16508e'], [1, '#0a2552']], depth); }
+      const h = clamp((n - .545) * 6), dry = smooth(.12, .3, Math.abs(Math.abs(lat) - .38)) < .5 && fbm(x * 4 + 9, y * 4, z * 4, 4) > .5;
+      let c = dry ? ramp([[0, '#b99a62'], [1, '#d9c28c']], h) : ramp([[0, '#3e7a35'], [.5, '#5c7c3a'], [1, '#8a7a55']], h + fbm(x * 9, y * 9, z * 9, 3) * .3);
+      if (al > .62) c = mix3(c, [120, 132, 110], .5);
+      if (h > .75) c = mix3(c, [190, 186, 180], (h - .75) * 3);
+      return c;
+    });
+    const rough = paint(W, H, (x, y, z, lat, lon) => {
+      const px = Math.round(((lon + Math.PI) / TAU) * W - .5), py = Math.round((.5 - lat / Math.PI) * H - .5);
+      const l = land[clamp(py, 0, H - 1) * W + clamp(px, 0, W - 1)]; const v = l ? 230 : 95; return [v, v, v];
+    });
+    const clouds = paint(1024, 512, (x, y, z, lat) => {
+      const w = fbm(x * 2, y * 2, z * 2, 4) * 2.5;
+      const n = fbm(x * 3 + w, y * 6 + w * .5, z * 3 - w, 6);
+      const band = .1 * Math.cos(lat * 6);
+      const a = smooth(.48, .72, n + band);
+      return [255, 255, 255, Math.round(a * 235)];
+    }, true);
+    return { col, rough: linTex(rough), clouds };
+  },
+  mars: () => paint(512, 256, (x, y, z, lat) => {
+    const n = fbm(x * 2.2, y * 2.2, z * 2.2, 6), d = fbm(x * 1.2 + 5, y * 1.2, z * 1.2, 4);
+    const al = Math.abs(lat) / (Math.PI / 2);
+    if (al > .88 + n * .06) return [240, 232, 226];
+    let c = ramp([[0, '#5a2617'], [.45, '#a5482a'], [.7, '#c96a3c'], [1, '#e5a173']], n * .8 + .15);
+    if (d < .42) c = mix3(c, [70, 38, 28], (.42 - d) * 3.5);
+    return c;
+  }),
+  jupiter: () => paint(1024, 512, (x, y, z, lat, lon) => {
+    const warp = fbm(x * 3, y * 3, z * 3, 5);
+    const t = lat * 7.5 + (warp - .5) * 1.6 + fbm(x * 9, y * 22, z * 9, 3) * .35;
+    const b = .5 + .5 * Math.sin(t * 2.0) * Math.cos(t * .63);
+    let c = ramp([[0, '#7c5236'], [.25, '#b07a52'], [.45, '#d9b48a'], [.65, '#efe3c8'], [.82, '#d7a978'], [1, '#f6eedc']], b);
+    // great red spot
+    const dl = (lat + 22 * DEG) / (6.5 * DEG), dn = Math.atan2(Math.sin(lon - .7), Math.cos(lon - .7)) / (12 * DEG);
+    const e = dl * dl + dn * dn;
+    if (e < 1.6) { const sw = .5 + .5 * Math.sin(Math.sqrt(e) * 9 + Math.atan2(dl, dn) * 2 + warp * 4); c = mix3(c, mix3([176, 70, 46], [214, 128, 84], sw), smooth(1.6, .5, e)); }
+    return c;
+  }),
+  saturn: () => paint(1024, 512, (x, y, z, lat) => {
+    const t = lat * 9 + (fbm(x * 3, y * 3, z * 3, 4) - .5) * .5;
+    const b = .5 + .5 * Math.sin(t * 1.7) * Math.cos(t * .41);
+    return ramp([[0, '#a8874f'], [.4, '#d1b47c'], [.7, '#e8d6a8'], [1, '#f4e9cc']], b * .9 + .05);
+  }),
+  uranus: () => paint(512, 256, (x, y, z, lat) => {
+    const b = .5 + .5 * Math.sin(lat * 10 + fbm(x * 4, y * 4, z * 4, 3));
+    return ramp([[0, '#7cc4cc'], [.6, '#a6dfe3'], [1, '#c9eef0']], b * .45 + .35);
+  }),
+  neptune: () => paint(512, 256, (x, y, z, lat, lon) => {
+    const w = fbm(x * 3, y * 3, z * 3, 4);
+    const b = .5 + .5 * Math.sin(lat * 11 + w * 2.2);
+    let c = ramp([[0, '#1d3a9a'], [.5, '#3159cc'], [1, '#5b86e6']], b * .7 + .15);
+    const dl = (lat + 20 * DEG) / (5 * DEG), dn = Math.atan2(Math.sin(lon + 1.2), Math.cos(lon + 1.2)) / (10 * DEG);
+    if (dl * dl + dn * dn < 1) c = mix3(c, [16, 30, 92], smooth(1, .3, dl * dl + dn * dn));
+    const streak = smooth(.7, .82, fbm(x * 6, y * 30, z * 6, 3)) * smooth(.2, .45, Math.abs(Math.sin(lat * 3)));
+    return mix3(c, [235, 242, 255], streak * .8);
+  }),
+  moon: () => paint(256, 128, (x, y, z) => {
+    const n = fbm(x * 3, y * 3, z * 3, 5), m = fbm(x * 1.4 + 2, y * 1.4, z * 1.4, 3);
+    return ramp([[0, '#4a4844'], [.5, '#8c8984'], [1, '#c8c4bc']], n * .7 + .2 - (m < .45 ? (.45 - m) * 1.6 : 0));
+  }),
+  rock: (base) => paint(128, 64, (x, y, z) => ramp([[0, '#3a3530'], [1, base]], fbm(x * 4, y * 4, z * 4, 4))),
+};
+function ringTexture(stops, gaps) {
+  const W = 1024, c = document.createElement('canvas'); c.width = W; c.height = 4; const ctx = c.getContext('2d');
+  const img = ctx.createImageData(W, 4);
+  for (let i = 0; i < W; i++) {
+    const r = i / W; let a = .35 + .65 * noise3(r * 60, 1.3, 2.1) * (.6 + .4 * noise3(r * 9, 4, 1));
+    a *= smooth(0, .06, r) * smooth(1, .9, r);
+    for (const [g0, g1, k] of gaps) if (r > g0 && r < g1) a *= k;
+    const col = ramp(stops, r + (noise3(r * 30, 7, 3) - .5) * .15);
+    for (let y = 0; y < 4; y++) { const k = (y * W + i) * 4; img.data[k] = col[0]; img.data[k + 1] = col[1]; img.data[k + 2] = col[2]; img.data[k + 3] = Math.round(clamp(a) * 255); }
+  }
+  ctx.putImageData(img, 0, 0);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+function ringMesh(inner, outer, tex, opacity = 1) {
+  const g = new THREE.RingGeometry(inner, outer, 256, 1);
+  const pos = g.attributes.position, uv = g.attributes.uv, v = new THREE.Vector3();
+  for (let i = 0; i < pos.count; i++) { v.fromBufferAttribute(pos, i); uv.setXY(i, (v.length() - inner) / (outer - inner), .5); }
+  const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: tex, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: .42, transparent: true, opacity, side: THREE.DoubleSide, depthWrite: false, roughness: .9, metalness: 0 }));
+  m.rotation.x = -Math.PI / 2;
+  return m;
+}
+
+// ---------------------------------------------------------------- shaders
+const SNOISE = `
+vec3 mod289(vec3 x){return x-floor(x*(1.0/289.0))*289.0;}
+vec4 mod289(vec4 x){return x-floor(x*(1.0/289.0))*289.0;}
+vec4 permute(vec4 x){return mod289(((x*34.0)+1.0)*x);}
+vec4 taylorInvSqrt(vec4 r){return 1.79284291400159-0.85373472095314*r;}
+float snoise(vec3 v){
+  const vec2 C=vec2(1.0/6.0,1.0/3.0); const vec4 D=vec4(0.0,0.5,1.0,2.0);
+  vec3 i=floor(v+dot(v,C.yyy)); vec3 x0=v-i+dot(i,C.xxx);
+  vec3 g=step(x0.yzx,x0.xyz); vec3 l=1.0-g; vec3 i1=min(g.xyz,l.zxy); vec3 i2=max(g.xyz,l.zxy);
+  vec3 x1=x0-i1+C.xxx; vec3 x2=x0-i2+C.yyy; vec3 x3=x0-D.yyy;
+  i=mod289(i);
+  vec4 p=permute(permute(permute(i.z+vec4(0.0,i1.z,i2.z,1.0))+i.y+vec4(0.0,i1.y,i2.y,1.0))+i.x+vec4(0.0,i1.x,i2.x,1.0));
+  float n_=0.142857142857; vec3 ns=n_*D.wyz-D.xzx;
+  vec4 j=p-49.0*floor(p*ns.z*ns.z);
+  vec4 x_=floor(j*ns.z); vec4 y_=floor(j-7.0*x_);
+  vec4 x=x_*ns.x+ns.yyyy; vec4 y=y_*ns.x+ns.yyyy; vec4 h=1.0-abs(x)-abs(y);
+  vec4 b0=vec4(x.xy,y.xy); vec4 b1=vec4(x.zw,y.zw);
+  vec4 s0=floor(b0)*2.0+1.0; vec4 s1=floor(b1)*2.0+1.0; vec4 sh=-step(h,vec4(0.0));
+  vec4 a0=b0.xzyw+s0.xzyw*sh.xxyy; vec4 a1=b1.xzyw+s1.xzyw*sh.zzww;
+  vec3 p0=vec3(a0.xy,h.x); vec3 p1=vec3(a0.zw,h.y); vec3 p2=vec3(a1.xy,h.z); vec3 p3=vec3(a1.zw,h.w);
+  vec4 norm=taylorInvSqrt(vec4(dot(p0,p0),dot(p1,p1),dot(p2,p2),dot(p3,p3)));
+  p0*=norm.x;p1*=norm.y;p2*=norm.z;p3*=norm.w;
+  vec4 m=max(0.6-vec4(dot(x0,x0),dot(x1,x1),dot(x2,x2),dot(x3,x3)),0.0); m=m*m;
+  return 42.0*dot(m*m,vec4(dot(p0,x0),dot(p1,x1),dot(p2,x2),dot(p3,x3)));
+}`;
+const sunMat = new THREE.ShaderMaterial({
+  uniforms: { uTime: { value: 0 } },
+  vertexShader: `varying vec3 vN; varying vec3 vO; varying vec3 vV;
+    void main(){ vO = normalize(position); vec4 mv = modelViewMatrix*vec4(position,1.0); vN = normalize(normalMatrix*normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix*mv; }`,
+  fragmentShader: SNOISE + `uniform float uTime; varying vec3 vN; varying vec3 vO; varying vec3 vV;
+    void main(){
+      vec3 p = vO * 2.6; float t = uTime;
+      float n = 0.5*snoise(p + vec3(t*0.03, 0.0, -t*0.02)) + 0.25*snoise(p*2.2 - t*0.05) + 0.125*snoise(p*5.0 + t*0.08);
+      float g = 0.5 + 0.5*snoise(p*16.0 + vec3(0.0, t*0.25, 0.0));
+      float spots = smoothstep(0.45, 0.62, snoise(p*1.4 + 11.0 + t*0.01));
+      vec3 col = mix(vec3(1.0, 0.36, 0.05), vec3(1.0, 0.84, 0.48), smoothstep(-0.45, 0.65, n));
+      col *= 0.78 + 0.42*g; col = mix(col, vec3(0.55, 0.16, 0.02), spots*0.55);
+      float mu = max(dot(vN, vV), 0.0); float limb = pow(mu, 0.42);
+      col *= mix(vec3(1.0, 0.55, 0.25), vec3(1.0), limb);
+      gl_FragColor = vec4(col * (1.6 + 2.2*limb), 1.0);
+    }`,
+});
+function atmosphereMat(color, strength = 1.2, power = 3.0) {
+  return new THREE.ShaderMaterial({
+    uniforms: { uColor: { value: new THREE.Color(color) }, uS: { value: strength }, uP: { value: power } },
+    vertexShader: `varying vec3 vWN; varying vec3 vWP;
+      void main(){ vWN = normalize(mat3(modelMatrix)*normal); vec4 wp = modelMatrix*vec4(position,1.0); vWP = wp.xyz; gl_Position = projectionMatrix*viewMatrix*wp; }`,
+    fragmentShader: `uniform vec3 uColor; uniform float uS; uniform float uP; varying vec3 vWN; varying vec3 vWP;
+      void main(){
+        vec3 V = normalize(cameraPosition - vWP); vec3 L = normalize(-vWP);
+        float rim = pow(1.0 - max(dot(V, vWN), 0.0), uP);
+        float day = smoothstep(-0.35, 0.55, dot(vWN, L));
+        gl_FragColor = vec4(uColor * rim * uS * (0.08 + day), 1.0);
+      }`,
+    transparent: true, blending: THREE.AdditiveBlending, depthWrite: false,
+  });
+}
+function glowTexture(stops) {
+  const c = document.createElement('canvas'); c.width = c.height = 256; const ctx = c.getContext('2d');
+  const g = ctx.createRadialGradient(128, 128, 0, 128, 128, 128);
+  for (const [o, col] of stops) g.addColorStop(o, col);
+  ctx.fillStyle = g; ctx.fillRect(0, 0, 256, 256);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+
+// ---------------------------------------------------------------- build world (async so the loader can report progress)
+const world = {};
+async function build() {
+  // stars + milky way
+  msg('stars'); await nextFrame();
+  {
+    const N = 9000, pos = new Float32Array(N * 3), col = new Float32Array(N * 3), size = new Float32Array(N);
+    const tilt = new THREE.Quaternion().setFromEuler(new THREE.Euler(62 * DEG, 0, 28 * DEG));
+    const v = new THREE.Vector3();
+    for (let i = 0; i < N; i++) {
+      const band = i < N * .45;
+      const u = rand() * TAU, h = band ? (rand() + rand() + rand() - 1.5) * .22 : rand() * 2 - 1;
+      v.set(Math.sqrt(1 - h * h) * Math.cos(u), h, Math.sqrt(1 - h * h) * Math.sin(u));
+      if (band) v.applyQuaternion(tilt);
+      v.multiplyScalar(2400 + rand() * 600); v.toArray(pos, i * 3);
+      const tint = rand(); const c = tint < .15 ? [1, .78, .6] : tint < .3 ? [.7, .82, 1] : [1, 1, 1];
+      const b = band ? .25 + rand() * .45 : .3 + Math.pow(rand(), 3) * .6;   // stay under the bloom threshold
+      col[i * 3] = c[0] * b; col[i * 3 + 1] = c[1] * b; col[i * 3 + 2] = c[2] * b;
+      size[i] = (band ? 1.2 : 1.4) + Math.pow(rand(), 5) * 4.5;
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setAttribute('size', new THREE.BufferAttribute(size, 1));
+    const m = new THREE.ShaderMaterial({
+      vertexShader: `attribute float size; varying vec3 vC; void main(){ vC = color; vec4 mv = modelViewMatrix*vec4(position,1.0); gl_PointSize = size * (1.0 + 0.0*mv.z); gl_Position = projectionMatrix*mv; }`,
+      fragmentShader: `varying vec3 vC; void main(){ vec2 d = gl_PointCoord - 0.5; float a = smoothstep(0.5, 0.0, length(d)); gl_FragColor = vec4(vC * a, 1.0); }`,
+      vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false,
+    });
+    scene.add(new THREE.Points(g, m));
+    // soft milky-way haze
+    const hazeTex = glowTexture([[0, 'rgba(120,130,170,0.16)'], [1, 'rgba(0,0,0,0)']]);
+    for (let i = 0; i < 60; i++) {
+      const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: hazeTex, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: .22 }));
+      const u = (i / 60) * TAU; v.set(Math.cos(u), (rand() - .5) * .08, Math.sin(u)).applyQuaternion(tilt).multiplyScalar(2300);
+      s.position.copy(v); s.scale.setScalar(1300 + rand() * 700); scene.add(s);
+    }
+  }
+
+  // sun
+  msg('sun'); await nextFrame();
+  const sunGroup = new THREE.Group(); sys.add(sunGroup);
+  const sun = new THREE.Mesh(new THREE.SphereGeometry(9, 96, 64), sunMat);
+  sunGroup.add(sun);
+  const coronaA = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTexture([[0, 'rgba(255,236,190,1)'], [.18, 'rgba(255,190,90,.75)'], [.42, 'rgba(255,120,40,.22)'], [1, 'rgba(255,80,20,0)']]), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }));
+  coronaA.scale.setScalar(54); sunGroup.add(coronaA);
+  const coronaB = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTexture([[0, 'rgba(255,170,80,.35)'], [.5, 'rgba(255,110,40,.08)'], [1, 'rgba(0,0,0,0)']]), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }));
+  coronaB.scale.setScalar(90); coronaB.material.opacity = .35; sunGroup.add(coronaB);
+  BODIES[0].mesh = sun; BODIES[0].anchor = sunGroup; BODIES[0].spin = sun;
+
+  // planets
+  for (const B of BODIES.slice(1)) {
+    msg('painting ' + B.name.toLowerCase()); await nextFrame();
+    const anchor = new THREE.Group(); sys.add(anchor);
+    const tiltG = new THREE.Group(); tiltG.rotation.z = -B.tilt * DEG; anchor.add(tiltG);
+    let mat;
+    if (B.id === 'earth') {
+      const t = P.earth();
+      mat = new THREE.MeshStandardMaterial({ map: t.col, roughnessMap: t.rough, roughness: 1, metalness: 0 });
+      const clouds = new THREE.Mesh(new THREE.SphereGeometry(B.r * 1.012, 96, 64), new THREE.MeshStandardMaterial({ map: t.clouds, transparent: true, depthWrite: false, roughness: 1 }));
+      tiltG.add(clouds); B.clouds = clouds;
+      tiltG.add(new THREE.Mesh(new THREE.SphereGeometry(B.r * 1.06, 64, 48), atmosphereMat(0x5aa8ff, 1.9, 2.6)));
+    } else {
+      mat = new THREE.MeshStandardMaterial({ map: P[B.id](), roughness: B.id === 'venus' ? .85 : .95, metalness: 0 });
+    }
+    const mesh = new THREE.Mesh(new THREE.SphereGeometry(B.r, 96, 64), mat);
+    tiltG.add(mesh);
+    if (B.id === 'venus') tiltG.add(new THREE.Mesh(new THREE.SphereGeometry(B.r * 1.05, 64, 48), atmosphereMat(0xffd59a, 1.1, 2.8)));
+    if (B.id === 'mars') tiltG.add(new THREE.Mesh(new THREE.SphereGeometry(B.r * 1.04, 64, 48), atmosphereMat(0xff9a6a, .7, 3.4)));
+    if (B.id === 'uranus' || B.id === 'neptune') tiltG.add(new THREE.Mesh(new THREE.SphereGeometry(B.r * 1.05, 64, 48), atmosphereMat(B.id === 'uranus' ? 0x9ff3ff : 0x6f9cff, 1.0, 2.6)));
+    if (B.id === 'jupiter') tiltG.add(new THREE.Mesh(new THREE.SphereGeometry(B.r * 1.03, 64, 48), atmosphereMat(0xffe0b0, .6, 3.2)));
+    if (B.id === 'saturn') {
+      tiltG.add(ringMesh(B.r * 1.25, B.r * 2.35, ringTexture([[0, '#6d5a40'], [.35, '#cdb68c'], [.6, '#e9dcbc'], [.8, '#bfa57a'], [1, '#8a7656']], [[.55, .6, .08], [.86, .875, .3]])));
+    }
+    if (B.id === 'uranus') tiltG.add(ringMesh(B.r * 1.6, B.r * 1.95, ringTexture([[0, '#8fa3ad'], [1, '#c5d3d8']], [[.1, .7, .15]]), .55));
+    B.mesh = mesh; B.anchor = anchor; B.spin = mesh; B.tiltG = tiltG;
+
+    // orbit line
+    const pts = []; for (let i = 0; i <= 256; i++) { const u = (i / 256) * TAU; pts.push(new THREE.Vector3(Math.cos(u) * B.a, 0, -Math.sin(u) * B.a)); }
+    const ol = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: 0x3a4766, transparent: true, opacity: .55 }));
+    sys.add(ol); B.orbit = ol;
+  }
+
+  // moons
+  msg('moons'); await nextFrame();
+  const moonTex = P.moon();
+  const addMoon = (parentId, r, dist, period, tex, tint) => {
+    const B = BODIES.find((b) => b.id === parentId);
+    const m = new THREE.Mesh(new THREE.SphereGeometry(r, 48, 32), new THREE.MeshStandardMaterial({ map: tex, color: tint || 0xffffff, roughness: 1 }));
+    B.anchor.add(m); (B.moons ||= []).push({ m, dist, period, ph: rand() * TAU });
+  };
+  addMoon('earth', .42, 3.4, 27.32, moonTex);
+  addMoon('jupiter', .42, 7.6, 1.77, P.rock('#e8d27a'));   // Io
+  addMoon('jupiter', .36, 9.4, 3.55, P.rock('#d9d2c4'));   // Europa
+  addMoon('jupiter', .58, 11.6, 7.15, P.rock('#a99a86'));  // Ganymede
+  addMoon('jupiter', .52, 14.2, 16.69, P.rock('#6e665c')); // Callisto
+  addMoon('saturn', .55, 13.5, 15.95, P.rock('#d6a85a'));  // Titan
+  addMoon('neptune', .32, 5.0, -5.88, P.rock('#c9c6c0'));  // Triton (retrograde)
+
+  // asteroid belt
+  msg('asteroid belt'); await nextFrame();
+  {
+    const N = 2600, rock = new THREE.IcosahedronGeometry(.13, 1);
+    const belt = new THREE.InstancedMesh(rock, new THREE.MeshStandardMaterial({ color: 0x8a8178, roughness: 1, flatShading: true }), N);
+    const d = new THREE.Object3D();
+    for (let i = 0; i < N; i++) {
+      const u = rand() * TAU, r = 50 + (rand() + rand()) * 6.5;
+      d.position.set(Math.cos(u) * r, (rand() - .5) * 2.2 * (rand() < .8 ? .5 : 1.4), Math.sin(u) * r);
+      d.rotation.set(rand() * 6, rand() * 6, rand() * 6);
+      d.scale.set(.5 + Math.pow(rand(), 3) * 1.6, .4 + rand() * .7, .5 + rand() * .9).multiplyScalar(.9);
+      d.updateMatrix(); belt.setMatrixAt(i, d.matrix);
+    }
+    sys.add(belt); world.belt = belt;
+    // barycentre marker
+    const bc = new THREE.Group(); const bm = new THREE.LineBasicMaterial({ color: 0xf0b45a, transparent: true, opacity: .85, depthTest: false });
+    bc.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(-2.4, 0, 0), new THREE.Vector3(2.4, 0, 0), new THREE.Vector3(0, 0, -2.4), new THREE.Vector3(0, 0, 2.4), new THREE.Vector3(0, -2.4, 0), new THREE.Vector3(0, 2.4, 0)]), bm));
+    bc.renderOrder = 5; sys.add(bc); world.bary = bc;
+  }
+}
+
+// ---------------------------------------------------------------- UI
+const bodiesEl = $('bodies');
+BODIES.forEach((B, i) => {
+  const d = document.createElement('div'); d.className = 'body'; d.dataset.i = i;
+  d.innerHTML = `<span class="k">${String(i).padStart(2, '0')}</span><span class="sw" style="background:${B.color};box-shadow:0 0 8px ${B.color}66"></span><span class="t">${B.name.toUpperCase()}</span><span class="d">${i ? B.au.toFixed(2) + ' AU' : '—'}</span>`;
+  d.onclick = () => focus(i);
+  bodiesEl.appendChild(d);
+});
+const state = { focus: -1, orbits: true, labels: true, belt: true, turntable: false, trails: true, galactic: false, speed: 1, paused: false, days: todayDays, galDay0: todayDays };
+const DISP = [['orbits', 'Orbits', 'O'], ['labels', 'Labels', 'L'], ['belt', 'Belt', 'B'], ['turntable', 'Turntable', 'T'], ['trails', 'Trails', 'R'], ['galactic', 'Galactic', 'G']];
+DISP.forEach(([k, l, kb]) => { const c = document.createElement('div'); c.className = 'chip'; c.dataset.k = k; c.innerHTML = `${l}<kbd>${kb}</kbd>`; c.onclick = () => toggle(k); $('disp').appendChild(c); });
+function toggle(k) {
+  state[k] = !state[k];
+  if (k === 'galactic') {
+    state.galDay0 = state.days; clearTrails();
+    if (state.galactic) { state.trails = true; if (state.speed < 100) setSpeed(3); state.orbits = false; }
+    else { sys.position.set(0, 0, 0); state.orbits = true; }
+    focus(0);
+  }
+  if (k === 'trails') clearTrails();
+  syncDisp();
+}
+function syncDisp() {
+  $('disp').querySelectorAll('.chip').forEach((c) => c.classList.toggle('on', !!state[c.dataset.k]));
+  controls.autoRotate = state.turntable;
+  if (world.belt) world.belt.visible = state.belt;
+}
+const SPEEDS = [['❚❚', 0], ['1 d/s', 1], ['10 d/s', 10], ['100 d/s', 100], ['1 yr/s', 365.25]];
+SPEEDS.forEach(([l, v], i) => { const b = document.createElement('button'); b.textContent = l; b.dataset.i = i; b.onclick = () => setSpeed(i); $('speeds').appendChild(b); });
+const now = document.createElement('button'); now.textContent = 'Today'; now.onclick = () => { state.days = todayDays; state.galDay0 = todayDays; clearTrails(); }; $('speeds').appendChild(now);
+let speedIdx = 2;
+function setSpeed(i) { speedIdx = i; state.speed = SPEEDS[i][1]; $('speeds').querySelectorAll('button[data-i]').forEach((b) => b.classList.toggle('on', +b.dataset.i === i)); $('yr').textContent = state.speed ? `1 yr = ${(365.25 / state.speed).toFixed(state.speed > 30 ? 1 : 0)} s` : 'paused'; }
+
+// size comparison bars
+const sizesEl = $('sizes'); const sizeBars = BODIES.slice(1).map((B) => { const i = document.createElement('i'); i.style.height = Math.max(4, Math.sqrt(B.rkm / 69911) * 100) + '%'; i.title = B.name; sizesEl.appendChild(i); return i; });
+
+// tags + callout
+const tagsEl = $('tags');
+BODIES.forEach((B, i) => { const t = document.createElement('div'); t.className = 'tag'; t.textContent = B.name; t.onclick = () => focus(i); tagsEl.appendChild(t); B.tag = t; });
+const call = document.createElement('div'); call.className = 'call'; tagsEl.appendChild(call);
+const svg = $('leaders');
+const lead = document.createElementNS('http://www.w3.org/2000/svg', 'polyline'); lead.setAttribute('fill', 'none'); lead.setAttribute('stroke', 'rgba(240,180,90,.6)'); lead.setAttribute('stroke-width', '1');
+const ring = document.createElementNS('http://www.w3.org/2000/svg', 'circle'); ring.setAttribute('fill', 'none'); ring.setAttribute('stroke', 'rgba(240,180,90,.75)'); ring.setAttribute('stroke-width', '1.2'); ring.setAttribute('stroke-dasharray', '3 4');
+svg.append(lead, ring);
+
+function showInfo(i) {
+  const B = BODIES[i];
+  $('p-idx').textContent = `${String(i).padStart(2, '0')} · ${B.ko}`;
+  $('p-name').textContent = B.name; $('p-type').textContent = B.type; $('p-desc').textContent = B.desc;
+  $('p-phys').innerHTML = B.phys.map(([k, v]) => `<div class="row">${k} <b>${v}</b></div>`).join('');
+  sizeBars.forEach((b, k) => b.classList.toggle('on', k + 1 === i));
+  bodiesEl.querySelectorAll('.body').forEach((d) => d.classList.toggle('on', +d.dataset.i === i));
+  BODIES.forEach((b, k) => { if (b.orbit) { b.orbit.material.color.set(k === i ? 0xf0b45a : 0x3a4766); b.orbit.material.opacity = k === i ? .9 : .55; } });
+}
+
+// ---------------------------------------------------------------- trails (world space, so the galactic mode draws helices)
+const TRAIL_N = 3200;
+function makeTrail(B) {
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(TRAIL_N * 3), 3));
+  g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(TRAIL_N * 3), 3));
+  g.setDrawRange(0, 0);
+  const line = new THREE.Line(g, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+  line.frustumCulled = false; scene.add(line);
+  B.trail = { line, n: 0, last: new THREE.Vector3(1e9, 0, 0), col: new THREE.Color(B.id === 'sun' ? '#ffcf7a' : B.color) };
+}
+function clearTrails() { for (const B of BODIES) if (B.trail) { B.trail.n = 0; B.trail.last.set(1e9, 0, 0); B.trail.line.geometry.setDrawRange(0, 0); } }
+const tv = new THREE.Vector3();
+function pushTrails() {
+  for (const B of BODIES) {
+    const T = B.trail; if (!T) continue;
+    T.line.visible = state.trails;
+    if (!state.trails) continue;
+    B.anchor.getWorldPosition(tv);
+    const step = B.id === 'sun' ? .06 : .35;
+    if (tv.distanceTo(T.last) < step) continue;
+    T.last.copy(tv);
+    const pos = T.line.geometry.attributes.position, col = T.line.geometry.attributes.color;
+    if (T.n >= TRAIL_N) { pos.array.copyWithin(0, 3); T.n = TRAIL_N - 1; }
+    tv.toArray(pos.array, T.n * 3); T.n++;
+    const gain = B.id === 'sun' ? 1.5 : 1.25;
+    for (let k = 0; k < T.n; k++) { const f = Math.pow(k / T.n, 1.15) * gain; col.array[k * 3] = T.col.r * f; col.array[k * 3 + 1] = T.col.g * f; col.array[k * 3 + 2] = T.col.b * f; }
+    pos.needsUpdate = true; col.needsUpdate = true; T.line.geometry.setDrawRange(0, T.n);
+  }
+}
+
+// ---------------------------------------------------------------- positions
+const AU_POS = (B, days) => { const L = (B.L0 + (360 / B.P) * days) * DEG; return [Math.cos(L) * B.au, Math.sin(L) * B.au, L]; };
+function placeBodies(days, dt) {
+  for (const B of BODIES) {
+    if (!B.P) { B.spin.rotation.y += dt * TAU / 25.4 * .02 * Math.sign(state.speed || 1); continue; }
+    const [, , L] = AU_POS(B, days);
+    B.anchor.position.set(Math.cos(L) * B.a, 0, -Math.sin(L) * B.a);
+    B.spin.rotation.y = (days * 24 / B.rot) * TAU * .015;                // visual spin (slowed)
+    if (B.clouds) B.clouds.rotation.y = B.spin.rotation.y * 1.08;
+    if (B.moons) for (const M of B.moons) { const a = M.ph + (days / M.period) * TAU * .25; M.m.position.set(Math.cos(a) * M.dist, Math.sin(a) * M.dist * .06, -Math.sin(a) * M.dist); }
+  }
+  if (world.belt) world.belt.rotation.y = (days / 1680) * TAU;
+  // Sun around the barycentre: r_sun = -sum(m_i r_i) in AU, drawn in solar radii of the visual Sun
+  let bx = 0, by = 0;
+  for (const B of BODIES) if (B.m) { const [x, y] = AU_POS(B, days); bx -= B.m * x; by -= B.m * y; }
+  world.baryRs = Math.hypot(bx, by) / R_SUN_AU;
+  const k = (BODIES[0].r / R_SUN_AU) * WOBBLE;
+  BODIES[0].anchor.position.set(bx * k, 0, -by * k);
+  // the whole system travels along its galactic orbit
+  if (state.galactic) sys.position.copy(GAL_DIR).multiplyScalar((days - state.galDay0) * GAL_SPEED / 365.25);
+}
+
+// ---------------------------------------------------------------- camera focus / follow
+const camT = { active: false, t0: 0, dur: 1.9, fromPos: new THREE.Vector3(), fromTgt: new THREE.Vector3(), dir: new THREE.Vector3(), dist: 0 };
+const lastFocus = new THREE.Vector3();
+const tmp = new THREE.Vector3(), tmp2 = new THREE.Vector3();
+function focus(i) {
+  state.focus = i; showInfo(i);
+  const B = BODIES[i];
+  B.anchor.getWorldPosition(tmp);
+  camT.active = true; camT.t0 = clock.elapsedTime; camT.fromPos.copy(camera.position); camT.fromTgt.copy(controls.target);
+  if (i === 0 && state.galactic) { camT.dir.crossVectors(GAL_DIR, new THREE.Vector3(0, 1, 0)).normalize().addScaledVector(GAL_DIR, -.55); camT.dir.y += .25; camT.dir.normalize(); camT.dist = 400; camT.dur = 2.4; }
+  else if (i === 0) { camT.dir.set(.05, .55, 1).normalize(); camT.dist = 330; camT.dur = 2.2; }
+  else {
+    // view from the sunlit side, a little off-axis, slightly above the ecliptic
+    const toSun = BODIES[0].anchor.getWorldPosition(new THREE.Vector3()).sub(tmp).normalize();
+    camT.dir.copy(toSun).applyAxisAngle(new THREE.Vector3(0, 1, 0), 58 * DEG); camT.dir.y = B.id === 'saturn' ? .62 : B.id === 'uranus' ? .1 : .32; camT.dir.normalize();   // sunlit 3/4 view with a terminator
+    camT.dist = B.id === 'saturn' ? B.r * 7.5 : B.id === 'jupiter' ? B.r * 6.2 : B.r * 6.5 + 2.5;
+    camT.dur = 1.9;
+  }
+  controls.minDistance = i === 0 ? 30 : B.r * 1.7;
+  lastFocus.copy(tmp);
+}
+
+// ---------------------------------------------------------------- input
+addEventListener('keydown', (e) => {
+  const k = e.key.toLowerCase();
+  if (k >= '0' && k <= '8') focus(+k);
+  else if (k === 'o') toggle('orbits'); else if (k === 'l') toggle('labels'); else if (k === 'b') toggle('belt'); else if (k === 't') toggle('turntable'); else if (k === 'r') toggle('trails'); else if (k === 'g') toggle('galactic');
+  else if (k === ' ') { e.preventDefault(); setSpeed(state.speed ? 0 : 2); }
+  else if (k === ']') setSpeed(Math.min(SPEEDS.length - 1, speedIdx + 1)); else if (k === '[') setSpeed(Math.max(0, speedIdx - 1));
+});
+const ray = new THREE.Raycaster(); let downAt = null;
+canvas.addEventListener('pointerdown', (e) => (downAt = [e.clientX, e.clientY]));
+canvas.addEventListener('pointerup', (e) => {
+  if (!downAt || Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) > 5) return;
+  ray.setFromCamera(new THREE.Vector2((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1), camera);
+  const hits = ray.intersectObjects(BODIES.map((b) => b.mesh), false);
+  if (hits.length) focus(BODIES.findIndex((b) => b.mesh === hits[0].object));
+});
+
+// ---------------------------------------------------------------- per-frame HUD
+const fmtDate = (days) => { const d = new Date(J2000 + days * 86400000); return `${d.getUTCFullYear()}.${String(d.getUTCMonth() + 1).padStart(2, '0')}.${String(d.getUTCDate()).padStart(2, '0')}`; };
+let hudT = 0;
+function updateHUD(dt) {
+  hudT += dt; if (hudT < .08) return; hudT = 0;
+  $('date').firstChild.textContent = fmtDate(state.days);
+  const off = state.days - todayDays;
+  $('date-sub').textContent = Math.abs(off) < .5 ? 'today · real positions' : `${off > 0 ? '+' : '−'}${Math.abs(off) > 730 ? (Math.abs(off) / 365.25).toFixed(1) + ' yr' : Math.round(Math.abs(off)) + ' d'} from today`;
+  const E = BODIES[3]; const [ex, ey, eL] = AU_POS(E, state.days);
+  $('earth-yr').style.width = ((((eL / TAU) % 1) + 1) % 1) * 100 + '%';
+  const i = state.focus < 0 ? 0 : state.focus, B = BODIES[i];
+  if (i === 0) {
+    $('l-dist').textContent = (world.baryRs || 0).toFixed(2); $('l-unit').textContent = 'R☉ FROM BARYCENTRE';
+    $('l-light').textContent = 'pulled mostly by Jupiter + Saturn · wobble drawn at 45%';
+    const travel = (state.days - (state.galactic ? state.galDay0 : todayDays)) * 86400 * 230 / 1.496e8;   // AU along the galactic orbit
+    const gy = (state.days / 365.25) / 230e6 * 100;
+    $('n-prog').textContent = 'Galactic year'; $('l-prog').textContent = gy.toExponential(2) + '%'; $('l-bar').style.width = '0%';
+    $('n-lon').textContent = state.galactic ? 'Travelled (galactic)' : 'Travel since today'; $('l-lon').textContent = Math.abs(travel) > 1e4 ? (travel / 63241).toFixed(3) + ' ly' : travel.toFixed(0) + ' AU';
+    $('n-vel').textContent = 'Galactic speed'; $('l-vel').textContent = '230 km/s';
+  } else {
+    $('l-unit').textContent = 'AU FROM EARTH'; $('n-prog').textContent = 'Orbit progress'; $('n-lon').textContent = 'Heliocentric lon.'; $('n-vel').textContent = 'Orbital speed';
+    const [x, y, L] = AU_POS(B, state.days);
+    const d = i === 3 ? 0 : Math.hypot(x - ex, y - ey);
+    $('l-dist').textContent = d.toFixed(3);
+    const lt = d * 499; $('l-light').textContent = i === 3 ? 'you are here' : `light time ${lt > 3600 ? (lt / 3600).toFixed(2) + ' h' : (lt / 60).toFixed(1) + ' min'}`;
+    const prog = ((((L / TAU) % 1) + 1) % 1); $('l-prog').textContent = (prog * 100).toFixed(1) + '%'; $('l-bar').style.width = prog * 100 + '%';
+    $('l-lon').textContent = `${((L / DEG) % 360 + 360) % 360 | 0}°`; $('l-vel').textContent = `${B.v.toFixed(1)} km/s`;
+  }
+}
+function updateTags() {
+  const show = state.labels && innerWidth > 680;
+  for (let i = 0; i < BODIES.length; i++) {
+    const B = BODIES[i]; B.anchor.getWorldPosition(tmp);
+    const camD = camera.position.distanceTo(tmp);
+    tmp2.copy(tmp); tmp2.y += B.r * 1.15; tmp2.project(camera);
+    const vis = show && tmp2.z < 1 && i !== state.focus && Math.abs(tmp2.x) < 1.05 && Math.abs(tmp2.y) < 1.05 && camD > B.r * 3;
+    B.tag.style.opacity = vis ? (i === 0 ? .9 : .75) : 0; B.tag.style.pointerEvents = vis ? 'auto' : 'none';
+    if (vis) B.tag.style.transform = `translate(${(tmp2.x * .5 + .5) * innerWidth}px, ${(-tmp2.y * .5 + .5) * innerHeight - 4}px) translate(-50%, -100%)`;
+  }
+  // callout for the focused body
+  const f = state.focus;
+  if (f < 0 || camT.active) { call.style.opacity = 0; lead.style.opacity = 0; ring.style.opacity = 0; return; }
+  const B = BODIES[f]; B.anchor.getWorldPosition(tmp);
+  const c = tmp.clone().project(camera); if (c.z > 1) { call.style.opacity = 0; lead.style.opacity = 0; ring.style.opacity = 0; return; }
+  const x = (c.x * .5 + .5) * innerWidth, y = (-c.y * .5 + .5) * innerHeight;
+  // projected radius in px
+  const rpx = (B.r / (camera.position.distanceTo(tmp) * Math.tan(camera.fov * DEG / 2))) * innerHeight / 2;
+  const a = -38 * DEG, sx = x + Math.cos(a) * (rpx + 10), sy = y + Math.sin(a) * (rpx + 10);
+  const lx = sx + 70, ly = sy - 46;
+  const [px, py] = f ? AU_POS(B, state.days) : [0, 0];
+  call.innerHTML = `<div class="n">${B.name} · ${B.ko}</div><div class="v">${f ? `<b>${B.au.toFixed(3)} AU</b> from Sun · ${B.phys.find((p) => p[0] === 'Mean temp')[1]}` : '<b>5,772 K</b> photosphere · G2V'}</div>`;
+  call.style.transform = `translate(${lx}px, ${ly - call.offsetHeight / 2}px)`; call.style.opacity = 1;
+  lead.setAttribute('points', `${sx},${sy} ${sx + 26},${ly} ${lx},${ly}`); lead.style.opacity = 1;
+  ring.setAttribute('cx', x); ring.setAttribute('cy', y); ring.setAttribute('r', Math.max(6, rpx + 6)); ring.style.opacity = rpx < innerHeight * .3 ? 1 : 0;
+}
+
+// ---------------------------------------------------------------- loop
+const clock = new THREE.Clock();
+function frame() {
+  const dt = Math.min(clock.getDelta(), .05), time = clock.elapsedTime;
+  if (entered) state.days += dt * state.speed;
+  sunMat.uniforms.uTime.value = time;
+  if (world.ready) { placeBodies(state.days, dt); BODIES.forEach((B) => { if (B.orbit) B.orbit.visible = state.orbits; }); if (entered) pushTrails(); world.bary.visible = !state.galactic; }
+
+  // camera
+  if (state.focus >= 0) {
+    const B = BODIES[state.focus]; B.anchor.getWorldPosition(tmp);
+    if (camT.active) {
+      const k = eio(clamp((time - camT.t0) / camT.dur));
+      const endPos = tmp2.copy(tmp).addScaledVector(camT.dir, camT.dist);
+      // arc: lift the path a little so long flights sweep over the system
+      const arc = Math.sin(k * Math.PI) * Math.min(120, camT.fromPos.distanceTo(endPos) * .18);
+      camera.position.lerpVectors(camT.fromPos, endPos, k); camera.position.y += arc;
+      controls.target.lerpVectors(camT.fromTgt, tmp, k);
+      if (k >= 1) camT.active = false;
+    } else {
+      const delta = tmp2.subVectors(tmp, lastFocus);
+      camera.position.add(delta); controls.target.add(delta);
+    }
+    lastFocus.copy(tmp);
+  }
+  controls.update();
+  composer.render();
+  if (entered) { updateTags(); updateHUD(dt); }
+  requestAnimationFrame(frame);
+}
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight); composer.setSize(innerWidth, innerHeight); bloom.setSize(innerWidth, innerHeight);
+});
+
+// ---------------------------------------------------------------- boot
+let entered = false;
+setSpeed(2); syncDisp(); showInfo(0);
+build().then(() => {
+  BODIES.forEach(makeTrail); world.ready = true; placeBodies(state.days, 0); syncDisp();
+  msg('ready'); const en = $('enter'); en.disabled = false; en.textContent = 'ENTER';
+  en.onclick = () => { $('loader').classList.add('done'); entered = true; focus(0); };
+  window.__ready = true;
+});
+requestAnimationFrame(frame);
+</script>
+<script>if (/\/pm(\/|$)/.test(new URL(document.referrer || location.href).pathname)) document.getElementById('lab-back').href = '/pm/lab';</script>
+</body>
+</html>

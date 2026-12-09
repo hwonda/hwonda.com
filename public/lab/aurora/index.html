@@ -1,0 +1,454 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>지구 자기권과 오로라</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<style>
+  :root { --ink: #dfeee9; --dim: #7f9a94; --line: rgba(160,220,200,.22); --glow: #62f2a6; --bg: #03070b; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); overflow: hidden;
+    font-family: Pretendard, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+  canvas#c { position: fixed; inset: 0; display: block; }
+  .mono { font-family: ui-monospace, "JetBrains Mono", Menlo, Consolas, monospace; font-variant-numeric: tabular-nums; }
+
+  #head { position: fixed; left: 26px; top: 22px; max-width: 330px; pointer-events: none; }
+  #head h1 { margin: 0; font-size: 19px; font-weight: 700; letter-spacing: -.01em; }
+  #head p { margin: 8px 0 0; font-size: 13px; line-height: 1.6; color: var(--dim); min-height: 4.8em; transition: opacity .25s; }
+  #head p b { color: var(--ink); font-weight: 600; }
+
+  /* 장면 속 이름표가 곧 메뉴다 */
+  .tag { position: fixed; left: 0; top: 0; transform: translate(-50%, -50%); padding: 5px 10px 5px 22px; font-size: 12.5px; white-space: nowrap;
+    cursor: pointer; color: var(--ink); background: none; border: 0; font-family: inherit; opacity: .78; transition: opacity .2s; will-change: transform; }
+  .tag::before { content: ""; position: absolute; left: 7px; top: 50%; width: 7px; height: 7px; margin-top: -4px; border-radius: 50%;
+    border: 1px solid var(--glow); }
+  .tag:hover, .tag.on { opacity: 1; }
+  .tag.on::before { background: var(--glow); box-shadow: 0 0 10px var(--glow); }
+  .tag:focus-visible { outline: 1px solid var(--line); border-radius: 3px; }
+  #home { position: fixed; right: 26px; top: 22px; z-index: 2; font: inherit; font-size: 12.5px; color: var(--dim); background: none; border: 0; cursor: pointer;
+    padding: 4px 0; border-bottom: 1px solid var(--line); }
+  #home:hover { color: var(--ink); }
+
+  /* 조작은 아래 한 줄 */
+  #dock { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); display: grid; grid-template-columns: auto 300px auto; gap: 8px 22px;
+    align-items: center; padding: 14px 22px 13px; border-top: 1px solid var(--line);  }
+  #dock label { font-size: 12.5px; color: var(--dim); }
+  #dock output { font-size: 13px; color: var(--ink); }
+  #wind { -webkit-appearance: none; appearance: none; width: 100%; height: 18px; background: none; margin: 0; cursor: pointer; }
+  #wind::-webkit-slider-runnable-track { height: 2px; background: linear-gradient(90deg, #2c6f61, var(--glow) 55%, #ff7aa8); }
+  #wind::-moz-range-track { height: 2px; background: linear-gradient(90deg, #2c6f61, var(--glow) 55%, #ff7aa8); }
+  #wind::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; margin-top: -6px; border-radius: 50%; background: var(--ink); border: 0; box-shadow: 0 0 0 4px rgba(98,242,166,.18); }
+  #wind::-moz-range-thumb { width: 14px; height: 14px; border-radius: 50%; background: var(--ink); border: 0; }
+  #imf { justify-self: start; display: inline-flex; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; }
+  #imf button { font: inherit; font-size: 12.5px; color: var(--dim); background: none; border: 0; padding: 5px 13px; cursor: pointer; }
+  #imf button.on { background: rgba(98,242,166,.16); color: var(--ink); }
+  #stat { grid-column: 1 / -1; display: flex; gap: 26px; justify-content: center; font-size: 12px; color: var(--dim); }
+  #stat b { color: var(--ink); font-weight: 500; margin-left: 6px; }
+  #foot { position: fixed; right: 26px; bottom: 22px; max-width: 240px; font-size: 11px; line-height: 1.55; color: var(--dim); text-align: right; }
+  @media (max-width: 1180px) { #foot { display: none; } }
+  @media (max-width: 720px) {
+    #dock { grid-template-columns: 1fr; width: calc(100% - 24px); bottom: 10px; padding: 10px 12px; gap: 6px; justify-items: center; }
+    #stat { flex-wrap: wrap; gap: 4px 16px; } #head p { display: none; }
+  }
+  /* 공방 목록으로 돌아가는 링크 (hwonda.com 에 올리면서 추가) */
+  #lab-back { display: block; width: fit-content; margin-top: 8px; font-size: 11px; font-weight: 600; line-height: 1; letter-spacing: .06em; color: inherit; opacity: .6; text-decoration: none; pointer-events: auto; cursor: pointer; }
+  #lab-back:hover { opacity: 1; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div id="head">
+  <h1>지구 자기권과 오로라</h1>
+  <p id="cap"></p>
+  <a id="lab-back" href="/fe/lab">← 공방</a>
+</div>
+<button id="home">전체 보기</button>
+<div id="tags"></div>
+
+<div id="dock">
+  <label for="wind">태양풍 속도</label>
+  <input id="wind" type="range" min="300" max="900" step="10" value="420">
+  <output id="windV" class="mono"></output>
+  <label>행성간 자기장</label>
+  <div id="imf" role="group" aria-label="행성간 자기장 방향">
+    <button data-bz="5">북향 +5 nT</button><button data-bz="-5" class="on">남향 −5 nT</button>
+  </div>
+  <span></span>
+  <div id="stat" class="mono">
+    <span>자기권 앞쪽 끝<b id="sR0"></b></span>
+    <span>오로라대 자기위도(자정 쪽)<b id="sLat"></b></span>
+    <span>활동<b id="sAct"></b></span>
+  </div>
+</div>
+<div id="foot">자기권계면 모양(Shue 1998 경험식, 태양풍 밀도는 6개/cm³로 고정)과 쌍극자 자기장 속 입자 운동은 계산값. 자기력선의 눌림과 꼬리, 오로라 밝기와 위도, 태양풍 흐름은 단순화한 그림. 입자의 나선 반지름은 크게 과장.</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+
+const D2R = Math.PI / 180;
+const canvas = document.getElementById('c');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x03070b);
+const camera = new THREE.PerspectiveCamera(38, 1, 0.02, 600);
+const controls = new OrbitControls(camera, canvas);
+controls.enableDamping = true; controls.minDistance = 1.25; controls.maxDistance = 120; controls.enablePan = false;
+const composer = new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene, camera));
+const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.75, 0.6, 0.55);
+composer.addPass(bloom); composer.addPass(new OutputPass());
+
+// ---------- 상태 ----------
+const S = { v: 420, bz: -5, n: 6, r0: 10, alpha: .58, act: .3, rho: 22 };
+function derive() {
+  const P = 1.67e-6 * S.n * S.v * S.v;                                             // 동압 nPa
+  S.r0 = (10.22 + 1.29 * Math.tanh(0.184 * (S.bz + 8.14))) * Math.pow(P, -1 / 6.6); // Shue et al. 1998
+  S.alpha = (0.58 - 0.007 * S.bz) * (1 + 0.024 * Math.log(P));
+  // 태양풍-자기권 결합의 세기(속도^4/3, 자기장^2/3, 남향일 때만 열림)를 0~1 활동도로 눌러 담는다
+  const c = S.bz < 0 ? Math.pow(S.v / 400, 4 / 3) * Math.pow(Math.abs(S.bz) / 5, 2 / 3) : 0;
+  S.act = S.bz < 0 ? 1 - Math.exp(-c / 2.2) : 0.05 * S.v / 400;
+  S.night = 67 - 12 * S.act;                                                        // 자정 쪽 오로라대의 자기위도(조용할 때 67도쯤)
+  S.rho = 90 - S.night - 4;                                                         // 중심이 밤 쪽으로 4도 치우친 원의 반지름: 낮 쪽은 8도 더 고위도
+}
+const rmp = cosT => S.r0 * Math.pow(2 / (1 + Math.max(-0.97, cosT)), S.alpha);
+
+// ---------- 별 ----------
+{
+  const n = 2600, pos = new Float32Array(n * 3), col = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) {
+    const u = Math.random() * 2 - 1, a = Math.random() * 6.283, s = Math.sqrt(1 - u * u), R = 400;
+    pos.set([R * s * Math.cos(a), R * u, R * s * Math.sin(a)], i * 3);
+    const b = Math.pow(Math.random(), 3) * .9 + .1; col.set([b, b, b * (1 + .2 * Math.random())], i * 3);
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  scene.add(new THREE.Points(g, new THREE.PointsMaterial({ size: 1.6, sizeAttenuation: false, vertexColors: true, transparent: true, opacity: .8 })));
+}
+
+// ---------- 지구 ----------
+// 5도 격자의 대략적인 육지 지도(행: 북위 87.5도부터 5도씩, 열: 서경 180도부터 5도씩). 해안선은 근사.
+const LAND = [[], [[18,22],[24,31]], [[12,19],[22,31],[39,40],[55,57]], [[4,7],[11,20],[25,31],[47,47],[50,64]],
+  [[3,23],[26,28],[32,32],[39,71]], [[3,17],[21,22],[26,27],[37,69]], [[4,4],[9,17],[21,23],[35,35],[38,39],[41,63],[67,68]],
+  [[10,24],[34,36],[37,63],[67,67]], [[11,25],[36,43],[45,63],[64,64]], [[11,21],[34,36],[38,41],[44,62],[64,64]],
+  [[12,20],[34,35],[39,39],[40,44],[45,60],[61,61],[63,64]], [[13,19],[34,47],[48,60],[62,62]], [[13,16],[19,19],[33,42],[43,55],[55,59]],
+  [[15,16],[19,20],[32,43],[43,47],[49,53],[54,58],[60,60]], [[15,18],[21,21],[32,43],[44,46],[50,52],[55,57],[60,60]],
+  [[18,19],[32,45],[51,51],[55,57],[60,61]], [[20,25],[33,45],[52,52],[56,56],[59,61]], [[20,25],[37,45],[55,56],[57,59]],
+  [[20,26],[37,44],[56,57],[58,59],[60,60],[62,65]], [[20,28],[38,43],[57,58],[63,65]], [[20,28],[38,43],[45,45],[62,64]],
+  [[21,28],[38,43],[44,45],[60,65]], [[22,27],[38,42],[44,45],[58,65]], [[21,26],[39,42],[58,66]], [[21,25],[39,41],[59,66]],
+  [[21,24],[64,65],[71,71]], [[21,23],[65,65],[70,70]], [[21,22],[69,69]], [[21,22]], [], [[24,24]], [[22,23],[45,67]],
+  [[6,23],[32,69]], [[0,71]], [[0,71]], [[0,71]]];
+function landTexture() {
+  const c = document.createElement('canvas'); c.width = 720; c.height = 360;
+  const x = c.getContext('2d'); x.fillStyle = '#000'; x.fillRect(0, 0, 720, 360);
+  x.filter = 'blur(5px)'; x.fillStyle = '#fff';
+  LAND.forEach((row, r) => row.forEach(([a, b]) => { x.fillRect(a * 10, r * 10, (b - a + 1) * 10, 10); if (a === 0) x.fillRect(-10, r * 10, 10, 10); }));
+  const t = new THREE.CanvasTexture(c); t.wrapS = THREE.RepeatWrapping; return t;
+}
+// 지리 좌표계: 자기 북극(북위 80.7도, 서경 72.7도)이 장면의 +y(자기축)에 오도록 돌린다
+const geoMat = (() => {
+  const la = 80.7 * D2R, lo = -72.7 * D2R;
+  const m = new THREE.Vector3(Math.cos(la) * Math.cos(lo), Math.sin(la), -Math.cos(la) * Math.sin(lo));
+  const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), m);
+  q.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), -1.9));   // 북아메리카가 밤 쪽에 오게
+  return new THREE.Matrix3().setFromMatrix4(new THREE.Matrix4().makeRotationFromQuaternion(q));
+})();
+const earth = new THREE.Mesh(new THREE.SphereGeometry(1, 128, 96), new THREE.ShaderMaterial({
+  uniforms: { uMap: { value: landTexture() }, uGeo: { value: geoMat } },
+  vertexShader: `varying vec3 vN, vW; void main(){ vN = normalize(position); vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
+  fragmentShader: `
+    uniform sampler2D uMap; uniform mat3 uGeo; varying vec3 vN, vW;
+    float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+    void main(){
+      vec3 n = normalize(vN), g = uGeo * n;
+      vec2 uv = vec2(atan(-g.z, g.x) / 6.2831853 + .5, .5 - asin(clamp(g.y, -1., 1.)) / 3.14159265);
+      float land = smoothstep(.42, .58, texture2D(uMap, uv).r);
+      float ice = smoothstep(.93, .97, abs(g.y)) + land * smoothstep(.86, .93, abs(g.y));
+      float day = smoothstep(-.12, .25, n.x);
+      vec3 sea = vec3(.012, .05, .12), gnd = mix(vec3(.09, .16, .06), vec3(.26, .2, .11), smoothstep(.2, .6, abs(g.y) < .45 ? h(floor(uv * 90.)) : 0.));
+      vec3 base = mix(mix(sea, gnd, land), vec3(.36, .4, .45), clamp(ice, 0., 1.));
+      vec3 col = base * (.035 + 1.5 * day * max(n.x, 0.) + .22 * day);
+      vec2 cell = floor(uv * vec2(720., 360.));
+      float city = step(.93, h(cell)) * land * (1. - day) * (1. - clamp(ice, 0., 1.)) * smoothstep(.75, .2, abs(g.y));
+      col += city * vec3(1., .72, .35) * .5;
+      vec3 V = normalize(cameraPosition - vW);
+      float rim = pow(1. - max(dot(n, V), 0.), 3.5);
+      col += rim * vec3(.12, .3, .55) * (.25 + day);
+      gl_FragColor = vec4(col, 1.);
+    }` }));
+scene.add(earth);
+
+// ---------- 자기권계면 (Shue 모형을 태양-지구 축으로 회전시킨 면) ----------
+const mpMat = new THREE.ShaderMaterial({
+  transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
+  vertexShader: `varying vec3 vN, vV; varying float vX; void main(){ vec4 w = modelMatrix * vec4(position, 1.); vN = normalize(mat3(modelMatrix) * normal); vV = normalize(cameraPosition - w.xyz); vX = position.x; gl_Position = projectionMatrix * viewMatrix * w; }`,
+  fragmentShader: `varying vec3 vN, vV; varying float vX; void main(){ float f = pow(1. - abs(dot(normalize(vN), vV)), 2.2); float fade = smoothstep(-46., -18., vX); gl_FragColor = vec4(vec3(.3, .6, 1.) * (.006 + .11 * f) * fade, 1.); }` });
+const mp = new THREE.Mesh(new THREE.BufferGeometry(), mpMat); scene.add(mp);
+function buildMagnetopause() {
+  const pts = [];
+  for (let i = 0; i <= 90; i++) {
+    const th = Math.max(1e-3, i / 90 * 2.72), r = rmp(Math.cos(th));
+    if (r * Math.cos(th) < -48) break;
+    pts.push(new THREE.Vector2(r * Math.sin(th), r * Math.cos(th)));
+  }
+  mp.geometry.dispose();
+  mp.geometry = new THREE.LatheGeometry(pts, 72); mp.geometry.rotateZ(-Math.PI / 2);   // 회전축 y -> x
+}
+
+// ---------- 자기력선 ----------
+// 단위: 길이 = 지구 반지름, 자기장 = 지표 적도 세기. 쌍극자 + 앞쪽을 누르는 항 + 꼬리 전류판 항(뒤 둘은 단순화).
+function Bfield(x, y, z, out) {
+  const r2 = x * x + y * y + z * z, r = Math.sqrt(r2), r5 = r2 * r2 * r;
+  let bx = -3 * y * x / r5, by = (r2 - 3 * y * y) / r5, bz = -3 * y * z / r5;      // 모멘트가 -y인 쌍극자
+  const k = 1 / (S.r0 * S.r0 * S.r0), f = Math.max(0, 1 + .8 * x / S.r0);
+  by += k * f; bx += k * .8 * y / S.r0 * (f > 0 ? 1 : 0);
+  const g = x < -3 ? Math.min(1, (-3 - x) / 6) : 0, bt = 6.5e-4 * (1 + 1.6 * S.act);
+  bx += bt * g * Math.tanh(y / 1.1);
+  out[0] = bx; out[1] = by; out[2] = bz; return out;
+}
+const fieldGroup = new THREE.Group(); scene.add(fieldGroup);
+const matClosed = new THREE.LineBasicMaterial({ color: 0x4f9dff, transparent: true, opacity: .3, blending: THREE.AdditiveBlending, depthWrite: false });
+const matOpen = new THREE.LineBasicMaterial({ color: 0x8a6bff, transparent: true, opacity: .32, blending: THREE.AdditiveBlending, depthWrite: false });
+function traceLine(lat, lon) {
+  const b = [0, 0, 0], k = [0, 0, 0], p = [Math.cos(lat) * Math.cos(lon) * 1.01, Math.sin(lat) * 1.01, Math.cos(lat) * Math.sin(lon) * 1.01];
+  const pts = [p[0], p[1], p[2]]; let open = false;
+  for (let i = 0; i < 4000; i++) {
+    const r = Math.hypot(p[0], p[1], p[2]), h = Math.min(.5, .035 * r);
+    // 북반구 발자국에서는 자기장을 거슬러 올라가야 바깥으로 나간다 (중점법)
+    Bfield(p[0], p[1], p[2], b); let m = -h * .5 / Math.hypot(b[0], b[1], b[2]);
+    Bfield(p[0] + b[0] * m, p[1] + b[1] * m, p[2] + b[2] * m, k); m = -h / Math.hypot(k[0], k[1], k[2]);
+    p[0] += k[0] * m; p[1] += k[1] * m; p[2] += k[2] * m;
+    const rn = Math.hypot(p[0], p[1], p[2]);
+    if (rn < 1) break;
+    pts.push(p[0], p[1], p[2]);
+    if (rn > rmp(p[0] / rn) * .985 || p[0] < -44) { open = true; break; }
+  }
+  return { pts, open };
+}
+function buildFieldLines() {
+  for (const l of fieldGroup.children) l.geometry.dispose();
+  fieldGroup.clear();
+  const lats = [45, 54.7, 60, 63.4, 66, 68.5, 71, 74, 78, 83];
+  for (let j = 0; j < 8; j++) for (const la of lats) {
+    const lon = j / 8 * Math.PI * 2;
+    if (j % 2 && la > 72) continue;
+    const { pts, open } = traceLine(la * D2R, lon);
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
+    fieldGroup.add(new THREE.Line(g, open ? matOpen : matClosed));
+    if (open) {                                                                       // 남반구 쪽 짝
+      const q = pts.slice(); for (let i = 1; i < q.length; i += 3) q[i] = -q[i];
+      const g2 = new THREE.BufferGeometry(); g2.setAttribute('position', new THREE.Float32BufferAttribute(q, 3));
+      fieldGroup.add(new THREE.Line(g2, matOpen));
+    }
+  }
+}
+
+// ---------- 태양풍 ----------
+const NW = 1100, wind = { p: new Float32Array(NW * 3), geo: new THREE.BufferGeometry(), pos: new Float32Array(NW * 6), col: new Float32Array(NW * 6) };
+wind.geo.setAttribute('position', new THREE.BufferAttribute(wind.pos, 3)); wind.geo.setAttribute('color', new THREE.BufferAttribute(wind.col, 3));
+scene.add(new THREE.LineSegments(wind.geo, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })));
+function spawnWind(i, anywhere) {
+  const a = Math.random() * 6.283, rr = Math.sqrt(Math.random()) * 30;
+  wind.p[i * 3] = anywhere ? 34 - Math.random() * 82 : 34 + Math.random() * 4; wind.p[i * 3 + 1] = rr * Math.cos(a); wind.p[i * 3 + 2] = rr * Math.sin(a);
+}
+for (let i = 0; i < NW; i++) spawnWind(i, true);
+function stepWind(dt) {
+  const sp = S.v / 400 * 9;
+  for (let i = 0; i < NW; i++) {
+    let x = wind.p[i * 3], y = wind.p[i * 3 + 1], z = wind.p[i * 3 + 2];
+    const r = Math.hypot(x, y, z), ct = x / r, R = rmp(ct), s = r / R;
+    let dx = -1, dy = 0, dz = 0, v = 1, bright = .16;
+    if (s < 1.34) {                                                                   // 뱃머리 충격파 안쪽: 느려지고 면을 따라 비껴 흐른다
+      const st = Math.sqrt(Math.max(1e-6, 1 - ct * ct)), dr = R * S.alpha * st / (1 + Math.max(-0.97, ct));
+      let tx = dr * ct - R * st, tr = dr * st + R * ct; const tl = Math.hypot(tx, tr); tx /= tl; tr /= tl;
+      const rho = Math.hypot(y, z) || 1e-6, w = Math.min(1, (1.34 - s) / .26);
+      dx = -1 + (tx + 1) * w; dy = tr * y / rho * w; dz = tr * z / rho * w;
+      const dl = Math.hypot(dx, dy, dz); dx /= dl; dy /= dl; dz /= dl;
+      v = 1 - .62 * w * Math.max(0, ct); bright = .16 + .3 * w;
+      if (s < 1.03) { const push = (1.03 - s) * R * .5; x += x / r * push; y += y / r * push; z += z / r * push; }
+    }
+    x += dx * v * sp * dt; y += dy * v * sp * dt; z += dz * v * sp * dt;
+    wind.p[i * 3] = x; wind.p[i * 3 + 1] = y; wind.p[i * 3 + 2] = z;
+    if (x < -48 || Math.hypot(y, z) > 34) { spawnWind(i, false); continue; }
+    const L = .9 * v * (S.v / 400), o = i * 6;
+    wind.pos[o] = x; wind.pos[o + 1] = y; wind.pos[o + 2] = z; wind.pos[o + 3] = x - dx * L; wind.pos[o + 4] = y - dy * L; wind.pos[o + 5] = z - dz * L;
+    wind.col[o] = bright; wind.col[o + 1] = bright * .82; wind.col[o + 2] = bright * .5; wind.col[o + 3] = 0; wind.col[o + 4] = 0; wind.col[o + 5] = 0;
+  }
+  wind.geo.attributes.position.needsUpdate = true; wind.geo.attributes.color.needsUpdate = true;
+}
+
+// ---------- 붙잡힌 입자 (쌍극자 자기장 속 로런츠 힘, Boris 적분) ----------
+const TRAIL = 1500;
+function makeParticle(L, lon, pitch, kappa, color) {
+  const P = { x: [L * Math.cos(lon), 0, L * Math.sin(lon)], v: [0, 0, 0], k: kappa, pos: new Float32Array(TRAIL * 3), n: 0 };
+  // 적도에서 자기장은 +y. 속도를 자기장에 대해 pitch 각으로 준다
+  const t = [-Math.sin(lon), 0, Math.cos(lon)];
+  P.v = [t[0] * Math.sin(pitch), Math.cos(pitch), t[2] * Math.sin(pitch)];
+  for (let i = 0; i < TRAIL; i++) P.pos.set(P.x, i * 3);
+  const col = new Float32Array(TRAIL * 3), c = new THREE.Color(color);
+  for (let i = 0; i < TRAIL; i++) { const f = Math.pow(i / TRAIL, 2.2); col.set([c.r * f, c.g * f, c.b * f], i * 3); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P.pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  P.line = new THREE.Line(g, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+  P.line.frustumCulled = false; scene.add(P.line);
+  P.dot = new THREE.Mesh(new THREE.SphereGeometry(.024, 12, 8), new THREE.MeshBasicMaterial({ color: c.clone().multiplyScalar(1.5) })); scene.add(P.dot);
+  return P;
+}
+const parts = [
+  makeParticle(2.6, 0.4, 42 * D2R, 230, 0xff9a4a), makeParticle(3.6, 2.5, 36 * D2R, 230, 0xff9a4a), makeParticle(4.6, 4.6, 48 * D2R, 230, 0xff9a4a),
+  makeParticle(3.1, 1.4, 40 * D2R, -230, 0x55d8ff), makeParticle(4.1, 3.5, 33 * D2R, -230, 0x55d8ff), makeParticle(5.1, 5.6, 45 * D2R, -230, 0x55d8ff)];
+function stepParticle(P, T) {
+  let t = 0, guard = 0;
+  while (t < T && guard++ < 4000) {
+    const [x, y, z] = P.x, r2 = x * x + y * y + z * z, r5 = r2 * r2 * Math.sqrt(r2);
+    const bx = -3 * y * x / r5, by = (r2 - 3 * y * y) / r5, bz = -3 * y * z / r5, B = Math.hypot(bx, by, bz);
+    const dt = Math.min(T - t + 1e-9, .16 / (Math.abs(P.k) * B));
+    const hx = P.k * bx * dt * .5, hy = P.k * by * dt * .5, hz = P.k * bz * dt * .5, h2 = hx * hx + hy * hy + hz * hz, s = 2 / (1 + h2);
+    const v = P.v, px = v[0] + (v[1] * hz - v[2] * hy), py = v[1] + (v[2] * hx - v[0] * hz), pz = v[2] + (v[0] * hy - v[1] * hx);
+    v[0] += (py * hz - pz * hy) * s; v[1] += (pz * hx - px * hz) * s; v[2] += (px * hy - py * hx) * s;
+    P.x[0] += v[0] * dt; P.x[1] += v[1] * dt; P.x[2] += v[2] * dt; t += dt;
+    if (++P.n % 2 === 0) { P.pos.copyWithin(0, 3); P.pos.set(P.x, (TRAIL - 1) * 3); }
+  }
+  P.line.geometry.attributes.position.needsUpdate = true; P.dot.position.fromArray(P.x);
+}
+
+// ---------- 오로라 ----------
+const auroraMat = () => new THREE.ShaderMaterial({
+  transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
+  uniforms: { uRho: { value: .38 }, uAct: { value: .3 }, uTime: { value: 0 }, uSign: { value: 1 } },
+  vertexShader: `
+    attribute vec3 aP;              // (경도각, 높이 0..1, 겹 번호)
+    uniform float uRho, uAct, uTime, uSign; varying float vH, vPhi, vL, vNight;
+    void main(){
+      float phi = aP.x, L = aP.z;
+      float rho = uRho + (L - 1.) * .028 + .012 * sin(phi * 7. + uTime * .25 + L * 2.) + .006 * sin(phi * 23. - uTime * .6 + L * 5.) * (.4 + uAct);
+      vec3 c = normalize(vec3(-.07, 1., 0.));                         // 타원의 중심은 밤 쪽으로 4도쯤 치우친다
+      vec3 e1 = normalize(cross(c, vec3(0., 0., 1.))), e2 = cross(c, e1);
+      vec3 d = c * cos(rho) + (e1 * cos(phi) + e2 * sin(phi)) * sin(rho);
+      float alt = mix(100., 380. + 220. * uAct, aP.y) / 6371.;       // 고도 km -> 지구 반지름
+      vec3 p = d * (1. + alt); p.y *= uSign;
+      vH = aP.y; vPhi = phi; vL = L; vNight = smoothstep(.35, -.25, d.x);
+      gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.);
+    }`,
+  fragmentShader: `
+    uniform float uAct, uTime; varying float vH, vPhi, vL, vNight;
+    float h(float n){ return fract(sin(n) * 43758.5453); }
+    float n1(float x){ float i = floor(x), f = fract(x); f = f * f * (3. - 2. * f); return mix(h(i), h(i + 1.), f); }
+    void main(){
+      float rays = n1(vPhi * 60. + vL * 31. + uTime * .35) * .6 + n1(vPhi * 190. - uTime * .9 + vL * 7.) * .4;
+      float blot = smoothstep(.25, .75, n1(vPhi * 4. + vL * 3. + uTime * .06));
+      float prof = smoothstep(0., .05, vH) * exp(-vH * 3.2);
+      vec3 col = mix(vec3(.18, 1., .42), vec3(.95, .16, .3), smoothstep(.3, .95, vH));      // 초록 557.7 nm 산소, 위쪽 붉은 630 nm 산소
+      col = mix(col, vec3(.75, .3, .95), smoothstep(.07, 0., vH) * uAct);                    // 활발할 때 아래 끝의 보랏빛(질소)
+      float I = prof * (.2 + rays * rays * 1.6) * (.25 + .75 * blot) * (.3 + .7 * vNight) * (.12 + 1.5 * uAct);
+      gl_FragColor = vec4(col * I, 1.);
+    }` });
+const ovals = [];
+{
+  const SEG = 420, a = [], idx = [];
+  for (let L = 0; L < 3; L++) for (let i = 0; i <= SEG; i++) for (let k = 0; k < 2; k++) a.push(i / SEG * Math.PI * 2, k, L);
+  for (let L = 0; L < 3; L++) for (let i = 0; i < SEG; i++) { const o = (L * (SEG + 1) + i) * 2; idx.push(o, o + 1, o + 2, o + 1, o + 3, o + 2); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('aP', new THREE.Float32BufferAttribute(a, 3));
+  g.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(a.length), 3)); g.setIndex(idx);
+  for (const sgn of [1, -1]) { const m = new THREE.Mesh(g, auroraMat()); m.material.uniforms.uSign.value = sgn; m.frustumCulled = false; scene.add(m); ovals.push(m); }
+}
+
+// ---------- 이름표 = 메뉴 ----------
+const VIEWS = {
+  home: { pos: [-8, 14, 66], tgt: [-9, 0, 0], cap: '태양에서 불어오는 플라스마 바람이 지구 자기장을 앞쪽은 누르고 뒤쪽은 길게 늘입니다. 이름표를 누르면 가까이 갑니다.' },
+  aurora: { name: '오로라대', pos: [-1.5, 1.75, 1.5], tgt: [-.25, .9, 0], at: () => [-.52, .93, .3],
+    cap: '<b>오로라대</b> 자기극을 둘러싼 고리. 꼬리 쪽에서 가속된 전자가 자기력선을 타고 내려와 고도 100 km 위의 대기를 빛나게 합니다. 초록과 그 위의 붉은빛은 산소, 활발할 때 아래 끝의 보랏빛은 질소입니다.' },
+  belt: { name: '붙잡힌 입자', pos: [4.5, 3.4, 8.5], tgt: [0, 0, 0], at: () => parts[1].x,
+    cap: '<b>밴앨런대의 입자</b> 자기력선을 감아 돌며, 자기장이 강해지는 고위도에서 튕겨 남북을 오가고, 천천히 지구 둘레를 떠돕니다. 양성자(주황)는 서쪽으로, 전자(파랑)는 동쪽으로 떠돕니다.' },
+  nose: { name: '자기권계면', pos: [19, 6, 17], tgt: [7, 0, 0], at: () => { const t = .62, r = rmp(Math.cos(t)); return [r * Math.cos(t), r * Math.sin(t), 0]; },
+    cap: '<b>자기권계면</b> 태양풍의 압력과 지구 자기장의 압력이 맞서는 경계. 바람이 빨라질수록 지구 쪽으로 밀려 들어옵니다.' },
+  tail: { name: '자기꼬리', pos: [-30, 9, 30], tgt: [-22, 0, 0], at: () => [-26, 0, 0],
+    cap: '<b>자기꼬리</b> 밤 쪽으로 수백 지구 반지름까지 늘어난 자기력선. 행성간 자기장이 남향이면 에너지가 여기 쌓였다가 오로라로 풀려납니다.' },
+  wind: { name: '태양풍', pos: [30, 8, 34], tgt: [14, 0, 0], at: () => [24, 7, 0],
+    cap: '<b>태양풍</b> 초속 300~900 km로 흐르는 양성자와 전자. 자기권계면보다 1.3배쯤 먼 곳에서 충격파를 만들며 느려지고 자기권 옆으로 비껴 흐릅니다.' } };
+const cap = document.getElementById('cap'), tagBox = document.getElementById('tags'), tags = [];
+for (const [id, v] of Object.entries(VIEWS)) {
+  if (!v.name) continue;
+  const b = document.createElement('button'); b.className = 'tag'; b.textContent = v.name; b.onclick = () => go(id); tagBox.appendChild(b); tags.push({ id, v, b });
+}
+document.getElementById('home').onclick = () => go('home');
+let fly = null, current = 'home';
+function go(id, instant) {
+  const v = VIEWS[id]; current = id;
+  cap.innerHTML = v.cap; tags.forEach(t => t.b.classList.toggle('on', t.id === id));
+  const to = { p: new THREE.Vector3(...v.pos), t: new THREE.Vector3(...v.tgt) };
+  to.p.sub(to.t).multiplyScalar(Math.max(1, 1.5 / camera.aspect)).add(to.t);          // 세로로 긴 화면에서는 더 물러난다
+  if (instant) { camera.position.copy(to.p); controls.target.copy(to.t); return; }
+  fly = { p0: camera.position.clone(), t0: controls.target.clone(), ...to, k: 0 };
+}
+const tmp = new THREE.Vector3();
+function updateTags() {
+  const W = innerWidth, H = innerHeight;
+  for (const t of tags) {
+    tmp.fromArray(t.v.at()).project(camera);
+    const vis = tmp.z < 1 && Math.abs(tmp.x) < 1.05 && Math.abs(tmp.y) < 1.05;
+    t.b.style.display = vis ? '' : 'none';
+    if (!vis) continue;
+    t.sx = (tmp.x + 1) / 2 * W + 14; t.sy = (1 - tmp.y) / 2 * H;
+    for (const o of tags) { if (o === t) break; if (o.b.style.display !== 'none' && Math.abs(o.sx - t.sx) < 110 && Math.abs(o.sy - t.sy) < 22) t.sy = o.sy + 22; }
+    t.b.style.transform = `translate(${t.sx.toFixed(1)}px, ${t.sy.toFixed(1)}px) translate(0, -50%)`;
+  }
+}
+
+// ---------- 조작 ----------
+const $ = id => document.getElementById(id);
+function refresh() {
+  derive(); buildMagnetopause(); buildFieldLines();
+  $('windV').textContent = `${S.v} km/s`;
+  $('sR0').textContent = `${S.r0.toFixed(1)} Rᴇ`;
+  $('sLat').textContent = `${S.night.toFixed(0)}°`;
+  $('sAct').textContent = S.act < .15 ? '조용함' : S.act < .5 ? '활발' : S.act < .7 ? '자기폭풍' : '강한 자기폭풍';
+  for (const o of ovals) { o.material.uniforms.uRho.value = S.rho * D2R; o.material.uniforms.uAct.value = S.act; }
+}
+$('wind').addEventListener('input', e => { S.v = +e.target.value; refresh(); });
+document.querySelectorAll('#imf button').forEach(b => b.addEventListener('click', () => {
+  S.bz = +b.dataset.bz; document.querySelectorAll('#imf button').forEach(o => o.classList.toggle('on', o === b)); refresh();
+}));
+
+function resize() {
+  const W = innerWidth, H = innerHeight;
+  renderer.setSize(W, H, false); composer.setSize(W, H); camera.aspect = W / H; camera.updateProjectionMatrix();
+}
+addEventListener('resize', resize);
+
+let last = performance.now(), T = 0;
+function frame(now) {
+  const dt = Math.min(.05, (now - last) / 1000); last = now; T += dt;
+  if (fly) {
+    fly.k = Math.min(1, fly.k + dt / 1.5); const e = fly.k * fly.k * (3 - 2 * fly.k);
+    camera.position.lerpVectors(fly.p0, fly.p, e); controls.target.lerpVectors(fly.t0, fly.t, e);
+    if (fly.k >= 1) fly = null;
+  }
+  controls.update();
+  stepWind(dt);
+  for (const P of parts) stepParticle(P, dt * 3.4);
+  for (const o of ovals) o.material.uniforms.uTime.value = T;
+  // 멀리서는 입자 꼬리와 오로라가 묻히지 않게 번짐을 조금 올린다
+  bloom.strength = .6 + .35 * Math.min(1, camera.position.length() / 40);
+  composer.render();
+  updateTags();
+  requestAnimationFrame(frame);
+}
+canvas.addEventListener('pointerdown', () => { fly = null; });
+resize(); refresh(); go('home', true); requestAnimationFrame(frame);
+</script>
+<script>if (/\/pm(\/|$)/.test(new URL(document.referrer || location.href).pathname)) document.getElementById('lab-back').href = '/pm/lab';</script>
+</body>
+</html>

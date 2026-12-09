@@ -1,0 +1,417 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>블랙홀과 강착원반</title>
+<link rel="preconnect" href="https://cdn.jsdelivr.net">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<style>
+  :root { --ink: #e9e6df; --dim: #8f8b82; --line: rgba(233,230,223,.22); --hot: #ffb86b; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #000; color: var(--ink); overflow: hidden;
+    font-family: Pretendard, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+  canvas#gl { position: fixed; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; touch-action: none; }
+  canvas#gl.drag { cursor: grabbing; }
+
+  /* 화면 위 글자는 모두 테두리 없는 맨 글자. 패널을 두지 않는다. */
+  #title { position: fixed; left: 28px; top: 24px; pointer-events: none; }
+  #title h1 { margin: 0; font-size: 13px; font-weight: 600; letter-spacing: .34em; }
+  #title p { margin: 8px 0 0; font-size: 12.5px; color: var(--dim); line-height: 1.55; max-width: 300px; }
+
+  #keys { position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%); display: flex; gap: 26px; align-items: center;
+    font-size: 12.5px; white-space: nowrap; }
+  #keys button { all: unset; cursor: pointer; color: var(--dim); display: flex; align-items: center; gap: 8px; padding: 6px 2px; }
+  #keys button::before { content: ""; width: 7px; height: 7px; border-radius: 50%; border: 1px solid var(--dim); transition: .2s; }
+  #keys button.on { color: var(--ink); }
+  #keys button.on::before { background: var(--hot); border-color: var(--hot); box-shadow: 0 0 8px var(--hot); }
+  #keys button:focus-visible { outline: 1px solid var(--line); outline-offset: 4px; }
+  #keys kbd { font: 10.5px ui-monospace, Menlo, Consolas, monospace; color: var(--dim); border: 1px solid var(--line);
+    border-radius: 3px; padding: 0 4px; margin-left: 2px; }
+
+  /* 광선 추적 창: 커서가 가리키는 빛이 어디서 왔는지 */
+  #ray { position: fixed; right: 28px; bottom: 26px; width: 216px; pointer-events: none; opacity: 0; transition: opacity .25s; }
+  #ray.show { opacity: 1; }
+  #ray canvas { width: 216px; height: 216px; display: block; border-radius: 50%; border: 1px solid var(--line); background: rgba(0,0,0,.55); }
+  #ray p { margin: 10px 0 0; font-size: 12.5px; line-height: 1.55; text-align: center; min-height: 3.1em; }
+  #ray p b { color: var(--hot); font-weight: 600; }
+  #ray small { display: block; text-align: center; color: var(--dim); font-size: 11px; margin-top: 2px; }
+
+  #note { position: fixed; right: 28px; top: 24px; font-size: 11.5px; color: var(--dim); text-align: right; line-height: 1.6; max-width: 250px; }
+  #note summary { cursor: pointer; list-style: none; color: var(--dim); }
+  #note summary::-webkit-details-marker { display: none; }
+  #note summary:hover { color: var(--ink); }
+  #note div { margin-top: 8px; text-align: left; padding-left: 12px; border-left: 1px solid var(--line); }
+  #note b { color: var(--ink); font-weight: 500; }
+  #err { position: fixed; inset: 0; display: none; place-items: center; text-align: center; color: var(--dim); font-size: 14px; }
+
+  @media (max-width: 720px) {
+    #title p, #note { display: none; }
+    #keys { gap: 14px; font-size: 12px; bottom: 16px; } #keys kbd { display: none; }
+    #ray { right: 50%; transform: translateX(50%); bottom: 64px; width: 150px; }
+    #ray canvas { width: 150px; height: 150px; margin: 0 auto; }
+  }
+  /* 공방 목록으로 돌아가는 링크 (hwonda.com 에 올리면서 추가) */
+  #lab-back { display: block; width: fit-content; margin-top: 8px; font-size: 11px; font-weight: 600; line-height: 1; letter-spacing: .06em; color: inherit; opacity: .6; text-decoration: none; pointer-events: auto; cursor: pointer; }
+  #lab-back:hover { opacity: 1; }
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+
+<div id="title">
+  <h1>BLACK HOLE</h1>
+  <p>회전하지 않는 블랙홀과 그 둘레의 가스 원반. 화면의 점마다 빛이 지나온 길을 거꾸로 따라가 그립니다.</p>
+  <a id="lab-back" href="/fe/lab">← 공방</a>
+</div>
+
+<details id="note">
+  <summary>계산한 것과 꾸민 것</summary>
+  <div>
+    <b>계산</b> 슈바르츠실트 시공간의 빛 경로, 원반 가스의 도플러 효과와 중력 적색편이(밝기는 그 비의 4제곱), 얇은 원반의 반지름별 밝기.<br>
+    <b>단순화</b> 블랙홀의 회전은 없다고 두었고, 원반 밝기는 뉴턴 근사식이라 상대론 보정이 빠져 있습니다.<br>
+    <b>연출</b> 원반의 색온도(실제 원반은 자외선에서 X선으로 빛남), 원반 무늬와 도는 빠르기, 별 배경, 빛 번짐.<br>
+    길이 단위 r<sub>s</sub>는 사건의 지평선 반지름. 원반은 3 r<sub>s</sub>(가장 안쪽 안정 궤도)부터 14 r<sub>s</sub>까지.
+  </div>
+</details>
+
+<div id="keys">
+  <button id="bLens" class="on" aria-pressed="true">빛의 휘어짐 <kbd>L</kbd></button>
+  <button id="bDop" class="on" aria-pressed="true">도플러 효과 <kbd>D</kbd></button>
+  <button id="bSpin" class="on" aria-pressed="true">원반 회전 <kbd>Space</kbd></button>
+</div>
+
+<div id="ray">
+  <canvas id="rayc" width="432" height="432"></canvas>
+  <p id="rayt"></p>
+  <small>커서가 가리키는 빛의 경로</small>
+</div>
+<div id="err">이 브라우저에서는 WebGL2를 쓸 수 없어 장면을 그릴 수 없습니다.</div>
+
+<script>
+'use strict';
+const RIN = 3.0, ROUT = 14.0;           // 원반 안쪽·바깥쪽 반지름 (r_s 단위)
+const cv = document.getElementById('gl');
+const gl = cv.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'high-performance' });
+if (!gl) { document.getElementById('err').style.display = 'grid'; throw new Error('no webgl2'); }
+
+const VS = `#version 300 es
+in vec2 p; void main(){ gl_Position = vec4(p, 0., 1.); }`;
+
+const FS = `#version 300 es
+precision highp float;
+out vec4 o;
+uniform vec2 uRes; uniform vec3 uPos; uniform mat3 uCam; uniform float uTan, uTime, uLens, uDop, uFar;
+float gB;   // (x × v)·y 를 무한히 먼 곳 기준의 충돌 매개변수로 바꾸는 계수
+const float RIN = ${RIN.toFixed(1)}, ROUT = ${ROUT.toFixed(1)};
+const float PI = 3.14159265;
+
+float h11(float n){ return fract(sin(n) * 43758.5453); }
+float h21(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float h31(vec3 p){ return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
+
+// 각도 방향으로 이음매가 없는 값 잡음: x = 반지름, y = 각도 격자(주기 per)
+float pnoise(vec2 p, float per){
+  vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
+  float y0 = mod(i.y, per), y1 = mod(i.y + 1., per);
+  return mix(mix(h21(vec2(i.x, y0)), h21(vec2(i.x + 1., y0)), f.x),
+             mix(h21(vec2(i.x, y1)), h21(vec2(i.x + 1., y1)), f.x), f.y);
+}
+float streaks(float r, float a){
+  float u = a / (2. * PI), s = 0., w = .5, per = 10.;
+  float rr = r * 1.7;
+  for (int k = 0; k < 4; k++){ s += w * pnoise(vec2(rr, u * per), per); rr *= 2.1; per *= 2.; w *= .5; }
+  return s / .9375;
+}
+float vnoise3(vec3 p){
+  vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
+  return mix(mix(mix(h31(i), h31(i + vec3(1,0,0)), f.x), mix(h31(i + vec3(0,1,0)), h31(i + vec3(1,1,0)), f.x), f.y),
+             mix(mix(h31(i + vec3(0,0,1)), h31(i + vec3(1,0,1)), f.x), mix(h31(i + vec3(0,1,1)), h31(i + vec3(1,1,1)), f.x), f.y), f.z);
+}
+
+// 흑체 색 (온도 K -> 선형 RGB, 밝기는 따로 곱한다)
+vec3 blackbody(float T){
+  float t = clamp(T, 1000., 40000.) / 100.;
+  float r = t <= 66. ? 1. : clamp(1.292936 * pow(t - 60., -0.1332047), 0., 1.);
+  float g = t <= 66. ? clamp(0.39008157 * log(t) - 0.63184144, 0., 1.) : clamp(1.1298909 * pow(t - 60., -0.0755148), 0., 1.);
+  float b = t >= 66. ? 1. : (t <= 19. ? 0. : clamp(0.54320679 * log(t - 10.) - 1.19625409, 0., 1.));
+  return pow(vec3(r, g, b), vec3(2.2));
+}
+
+vec3 stars(vec3 d){
+  vec3 c = vec3(0.);
+  for (int L = 0; L < 2; L++){
+    float sc = L == 0 ? 70. : 150.;
+    vec3 p = d * sc, i = floor(p);
+    float rnd = h31(i + float(L) * 17.);
+    if (rnd > .9){
+      vec3 q = i + .5 + .3 * (vec3(h31(i + 1.3), h31(i + 2.7), h31(i + 4.1)) - .5);
+      float dist = length(cross(d, normalize(q))) * sc;      // 시선에 수직인 거리만 써서 별이 둥글게 나온다
+      float br = pow((rnd - .9) * 10., 3.) * (L == 0 ? 2.6 : 1.2);
+      c += br * exp(-dist * dist * 90.) * blackbody(3500. + 9000. * h31(i + 9.));
+    }
+  }
+  // 은하수 띠
+  vec3 n = normalize(vec3(.25, .9, .35));
+  float band = exp(-pow(dot(d, n) * 3.4, 2.));
+  float neb = vnoise3(d * 5.) * .6 + vnoise3(d * 13.) * .3 + vnoise3(d * 31.) * .1;
+  c += band * neb * neb * vec3(.055, .06, .085);
+  return c;
+}
+
+// 원반 한 점의 색. hy = (x × v)·y, 광선이 가진 축 방향 각운동량
+vec4 disk(vec3 p, float hy){
+  float r = length(p.xz);
+  if (r < RIN || r > ROUT) return vec4(0.);
+  float x = r / RIN;
+  float F = pow(x, -3.) * (1. - sqrt(1. / x)) / 0.0567;       // 표준 얇은 원반의 복사 플럭스(최댓값 1)
+  float Om = sqrt(.5 / (r * r * r));                           // 케플러 각속도
+  float g = 1.;
+  if (uDop > .5) g = sqrt(1. - 1.5 / r) / (1. + Om * hy * gB);     // 도플러 + 중력 적색편이
+  float a = atan(p.z, p.x);
+  // 차등 회전하는 무늬: 두 위상을 번갈아 섞어 끝없이 감기지 않게 한다
+  float P = 60., t1 = mod(uTime, P), t2 = mod(uTime + P * .5, P);
+  float w1 = 1. - abs(t1 / P * 2. - 1.);
+  float s = mix(streaks(r, a + Om * t2 * 9. + 2.4), streaks(r, a + Om * t1 * 9.), w1);
+  float T = 6200. * pow(F, .25) * g;
+  float I = F * g * g * g * g * (.25 + 1.5 * s * s);
+  float edge = smoothstep(RIN, RIN + .25, r) * smoothstep(ROUT, ROUT - 5., r);
+  float alpha = edge * clamp(.5 + .9 * s, 0., 1.);
+  return vec4(blackbody(T) * I * 1.05, alpha);
+}
+
+void main(){
+  vec2 uv = (gl_FragCoord.xy - .5 * uRes) / uRes.y;
+  vec3 v = normalize(uCam * vec3(uv * 2. * uTan, 1.));
+  vec3 x = uPos;
+  vec3 hv = cross(x, v); float h2 = dot(hv, hv);
+  float r0 = length(x); gB = inversesqrt(max(.05, 1. - (uLens > .5 ? h2 / (r0 * r0 * r0) : 0.)));
+  vec3 col = vec3(0.); float A = 0.; bool fell = false;
+  float k = uLens > .5 ? -1.5 * h2 : 0.;
+  for (int i = 0; i < 340; i++){
+    float r2 = dot(x, x), r = sqrt(r2);
+    if (r < 1.0){ fell = true; break; }
+    if (r > uFar && dot(x, v) > 0.) break;
+    float ds = clamp(.07 * r, .025, 1.6) / max(1., length(v) * .8);
+    vec3 a = k * x / (r2 * r2 * r);
+    v += a * ds * .5;
+    vec3 xn = x + v * ds;
+    float rn2 = dot(xn, xn);
+    v += (k * xn / (rn2 * rn2 * sqrt(rn2))) * ds * .5;
+    if (x.y * xn.y < 0.){
+      vec4 d = disk(mix(x, xn, x.y / (x.y - xn.y)), hv.y);
+      col += (1. - A) * d.a * d.rgb; A += (1. - A) * d.a;
+      if (A > .995) break;
+    }
+    x = xn;
+  }
+  if (!fell) col += (1. - A) * stars(normalize(v));
+  o = vec4(col, 1.);
+}`;
+
+const FS2 = `#version 300 es
+precision highp float;
+out vec4 o; uniform sampler2D uTex; uniform vec2 uRes;
+void main(){
+  vec2 uv = gl_FragCoord.xy / uRes;
+  vec3 c = texture(uTex, uv).rgb;
+  vec3 g = textureLod(uTex, uv, 2.5).rgb * .30 + textureLod(uTex, uv, 4.5).rgb * .28 + textureLod(uTex, uv, 6.5).rgb * .22;
+  c += g * .4;
+  c = (c * (2.51 * c + .03)) / (c * (2.43 * c + .59) + .14);          // ACES 근사
+  float d = length(uv - .5); c *= 1. - .28 * d * d;
+  o = vec4(pow(clamp(c, 0., 1.), vec3(1. / 2.2)), 1.);
+}`;
+
+function prog(vs, fs) {
+  const mk = (t, s) => { const sh = gl.createShader(t); gl.shaderSource(sh, s); gl.compileShader(sh);
+    if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(sh)); return sh; };
+  const p = gl.createProgram(); gl.attachShader(p, mk(gl.VERTEX_SHADER, vs)); gl.attachShader(p, mk(gl.FRAGMENT_SHADER, fs));
+  gl.bindAttribLocation(p, 0, 'p'); gl.linkProgram(p);
+  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+  const u = {}; const n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);
+  for (let i = 0; i < n; i++) { const inf = gl.getActiveUniform(p, i); u[inf.name] = gl.getUniformLocation(p, inf.name); }
+  return { p, u };
+}
+const P1 = prog(VS, FS), P2 = prog(VS, FS2);
+const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+
+const hdr = !!gl.getExtension('EXT_color_buffer_float') || !!gl.getExtension('EXT_color_buffer_half_float');
+const tex = gl.createTexture(), fbo = gl.createFramebuffer();
+let RW = 0, RH = 0, quality = 1;
+function resize() {
+  const W = innerWidth, H = innerHeight;
+  cv.width = W; cv.height = H;
+  RW = Math.max(2, Math.round(W * quality)); RH = Math.max(2, Math.round(H * quality));
+  gl.bindTexture(gl.TEXTURE_2D, tex);
+  if (hdr) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, RW, RH, 0, gl.RGBA, gl.HALF_FLOAT, null);
+  else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, RW, RH, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+}
+addEventListener('resize', resize);
+
+// ---------- 카메라 ----------
+const cam = { az: 0.6, el: 0.105, dist: 26, tAz: 0.6, tEl: 0.105, tDist: 26 };
+const TAN = Math.tan(24 * Math.PI / 180);
+let lens = 1, dop = 1, spin = 1, simT = 0, idle = 0;
+function camBasis() {
+  const ce = Math.cos(cam.el), se = Math.sin(cam.el);
+  const pos = [cam.dist * ce * Math.cos(cam.az), cam.dist * se, cam.dist * ce * Math.sin(cam.az)];
+  const f = pos.map(c => -c / cam.dist);
+  let r = [f[2], 0, -f[0]]; const rl = Math.hypot(r[0], r[2]); r = [r[0] / rl, 0, r[2] / rl];      // r = f × up(0,1,0) 을 뒤집은 오른쪽
+  r = [-r[0], 0, -r[2]];
+  const u = [r[1] * f[2] - r[2] * f[1], r[2] * f[0] - r[0] * f[2], r[0] * f[1] - r[1] * f[0]];
+  return { pos, f, r, u };
+}
+function rayDir(B, px, py) {
+  const ux = (px - innerWidth / 2) / innerHeight * 2 * TAN, uy = (innerHeight / 2 - py) / innerHeight * 2 * TAN;
+  const d = [0, 1, 2].map(i => B.r[i] * ux + B.u[i] * uy + B.f[i]);
+  const l = Math.hypot(...d); return d.map(c => c / l);
+}
+
+let dragging = false, lx = 0, ly = 0, mouse = null;
+cv.addEventListener('pointerdown', e => { dragging = true; lx = e.clientX; ly = e.clientY; cv.setPointerCapture(e.pointerId); cv.classList.add('drag'); idle = 0; });
+cv.addEventListener('pointermove', e => {
+  mouse = { x: e.clientX, y: e.clientY };
+  if (!dragging) return;
+  cam.tAz += (e.clientX - lx) * 0.005; cam.tEl = Math.max(-1.45, Math.min(1.45, cam.tEl + (e.clientY - ly) * 0.004));
+  lx = e.clientX; ly = e.clientY; idle = 0;
+});
+const endDrag = () => { dragging = false; cv.classList.remove('drag'); };
+cv.addEventListener('pointerup', endDrag); cv.addEventListener('pointercancel', endDrag);
+cv.addEventListener('pointerleave', () => { mouse = null; });
+cv.addEventListener('wheel', e => { e.preventDefault(); cam.tDist = Math.max(7, Math.min(90, cam.tDist * Math.exp(e.deltaY * 0.0011))); idle = 0; }, { passive: false });
+
+function toggle(id, get, set) {
+  const b = document.getElementById(id);
+  const f = () => { set(get() ? 0 : 1); b.classList.toggle('on', !!get()); b.setAttribute('aria-pressed', !!get()); };
+  b.addEventListener('click', f); return f;
+}
+const tLens = toggle('bLens', () => lens, v => lens = v);
+const tDop = toggle('bDop', () => dop, v => dop = v);
+const tSpin = toggle('bSpin', () => spin, v => spin = v);
+addEventListener('keydown', e => {
+  if (e.target.tagName === 'BUTTON' && e.code === 'Space') return;
+  if (e.code === 'KeyL') tLens(); else if (e.code === 'KeyD') tDop(); else if (e.code === 'Space') { e.preventDefault(); tSpin(); }
+});
+
+// ---------- 커서가 가리키는 광선 한 줄을 같은 식으로 다시 적분 ----------
+function trace(x, v) {
+  x = x.slice(); v = v.slice();
+  const hv = [x[1] * v[2] - x[2] * v[1], x[2] * v[0] - x[0] * v[2], x[0] * v[1] - x[1] * v[0]];
+  const h2 = hv[0] ** 2 + hv[1] ** 2 + hv[2] ** 2, k = lens ? -1.5 * h2 : 0;
+  // 궤도 평면의 두 축: e1 = 처음 위치 방향, e2 = 그에 수직
+  const r0 = Math.hypot(...x), e1 = x.map(c => c / r0);
+  const hl = Math.sqrt(h2) || 1, hn = hv.map(c => c / hl);
+  const e2 = [hn[1] * e1[2] - hn[2] * e1[1], hn[2] * e1[0] - hn[0] * e1[2], hn[0] * e1[1] - hn[1] * e1[0]];
+  const v0 = v.slice(), far = Math.max(60, r0 + 6);
+  const pts = [], hits = []; let fate = 'sky', rmin = r0, swept = 0;
+  for (let i = 0; i < 2400; i++) {
+    const r2 = x[0] ** 2 + x[1] ** 2 + x[2] ** 2, r = Math.sqrt(r2);
+    if (i % 2 === 0) pts.push([x[0] * e1[0] + x[1] * e1[1] + x[2] * e1[2], x[0] * e2[0] + x[1] * e2[1] + x[2] * e2[2]]);
+    if (r < rmin) rmin = r;
+    if (r < 1) { fate = 'hole'; break; }
+    if (r > far && x[0] * v[0] + x[1] * v[1] + x[2] * v[2] > 0) break;
+    const ds = Math.max(.008, Math.min(.5, .02 * r)) / Math.max(1, Math.hypot(...v) * .8);
+    let c = k / (r2 * r2 * r);
+    for (let j = 0; j < 3; j++) v[j] += c * x[j] * ds * .5;
+    const xn = [x[0] + v[0] * ds, x[1] + v[1] * ds, x[2] + v[2] * ds];
+    const n2 = xn[0] ** 2 + xn[1] ** 2 + xn[2] ** 2; c = k / (n2 * n2 * Math.sqrt(n2));
+    for (let j = 0; j < 3; j++) v[j] += c * xn[j] * ds * .5;
+    swept += Math.acos(Math.max(-1, Math.min(1, (x[0] * xn[0] + x[1] * xn[1] + x[2] * xn[2]) / Math.sqrt(r2 * n2))));
+    if (x[1] * xn[1] < 0) {
+      const t = x[1] / (x[1] - xn[1]), p = [0, 1, 2].map(j => x[j] + (xn[j] - x[j]) * t), rr = Math.hypot(p[0], p[2]);
+      if (rr >= RIN && rr <= ROUT) {
+        hits.push({ r: rr, top: x[1] > 0, swept, q: [p[0] * e1[0] + p[1] * e1[1] + p[2] * e1[2], p[0] * e2[0] + p[1] * e2[1] + p[2] * e2[2]] });
+        if (hits.length === 1) { fate = 'disk'; }
+      }
+    }
+    x = xn;
+  }
+  const vl = Math.hypot(...v), bend = Math.acos(Math.max(-1, Math.min(1, (v[0] * v0[0] + v[1] * v0[1] + v[2] * v0[2]) / vl)));
+  // 원반 평면(y=0)이 궤도 평면과 만나는 선의 방향
+  let dl = [hn[2], 0, -hn[0]]; const dll = Math.hypot(dl[0], dl[2]);
+  const dline = dll > 1e-6 ? [(dl[0] * e1[0] + dl[2] * e1[2]) / dll, (dl[0] * e2[0] + dl[2] * e2[2]) / dll] : null;
+  return { pts, hits, fate, rmin, bend, swept, r0, dline };
+}
+
+const rc = document.getElementById('rayc'), rx = rc.getContext('2d'), rayEl = document.getElementById('ray'), rayT = document.getElementById('rayt');
+function drawRay(T) {
+  const S = 432, c = S / 2, R = 17, sc = c / R;                 // 창 반지름 = 17 r_s
+  rx.clearRect(0, 0, S, S);
+  rx.save(); rx.beginPath(); rx.arc(c, c, c, 0, 7); rx.clip();
+  // 궤도 평면을 카메라가 왼쪽에 오도록 돌린다 (e1 -> 왼쪽)
+  const X = p => c - p[0] * sc, Y = p => c - p[1] * sc;
+  if (T.dline) {
+    rx.strokeStyle = 'rgba(255,184,107,.85)'; rx.lineWidth = 5; rx.lineCap = 'round';
+    for (const s of [1, -1]) { rx.beginPath(); rx.moveTo(X([T.dline[0] * RIN * s, T.dline[1] * RIN * s]), Y([T.dline[0] * RIN * s, T.dline[1] * RIN * s]));
+      rx.lineTo(X([T.dline[0] * ROUT * s, T.dline[1] * ROUT * s]), Y([T.dline[0] * ROUT * s, T.dline[1] * ROUT * s])); rx.stroke(); }
+  }
+  rx.setLineDash([5, 6]); rx.strokeStyle = 'rgba(233,230,223,.4)'; rx.lineWidth = 1.5;
+  rx.beginPath(); rx.arc(c, c, 1.5 * sc, 0, 7); rx.stroke(); rx.setLineDash([]);
+  rx.fillStyle = '#000'; rx.strokeStyle = 'rgba(233,230,223,.8)'; rx.lineWidth = 2;
+  rx.beginPath(); rx.arc(c, c, sc, 0, 7); rx.fill(); rx.stroke();
+  rx.strokeStyle = '#e9e6df'; rx.lineWidth = 3; rx.lineJoin = 'round'; rx.beginPath();
+  T.pts.forEach((p, i) => i ? rx.lineTo(X(p), Y(p)) : rx.moveTo(X(p), Y(p))); rx.stroke();
+  for (const h of T.hits.slice(0, 1)) { rx.fillStyle = '#ffb86b'; rx.beginPath(); rx.arc(X(h.q), Y(h.q), 7, 0, 7); rx.fill(); rx.strokeStyle = '#000'; rx.lineWidth = 2; rx.stroke(); }
+  rx.restore();
+  const deg = v => Math.round(v * 180 / Math.PI);
+  let s;
+  if (T.fate === 'hole') s = `<b>사건의 지평선</b>으로 떨어집니다.<br>이 방향에서는 어떤 빛도 오지 않습니다.`;
+  else if (T.fate === 'disk') {
+    const h = T.hits[0], order = h.swept < Math.PI * .98 ? '직접 보이는' : h.swept < Math.PI * 2 ? '블랙홀 뒤로 돌아온' : '한 바퀴 넘게 돈';
+    s = `${order} 원반 <b>${h.top ? '윗면' : '아랫면'}</b>의 빛.<br>중심에서 ${h.r.toFixed(1)} r<sub>s</sub>, 경로가 ${deg(h.swept)}° 감김`;
+  } else s = `먼 별빛이 <b>${deg(T.bend)}°</b> 휘어서 옵니다.<br>가장 가까이 ${T.rmin.toFixed(1)} r<sub>s</sub>까지 접근`;
+  rayT.innerHTML = s;
+}
+
+// ---------- 그리기 ----------
+let last = performance.now(), acc = 0, nfr = 0, lastMouseKey = '';
+function frame(now) {
+  const dt = Math.min(.1, (now - last) / 1000); last = now;
+  if (spin) simT += dt;
+  idle += dt;
+  if (idle > 6 && !dragging) cam.tAz += dt * 0.02;              // 가만히 두면 천천히 돈다
+  const kf = 1 - Math.exp(-dt * 7);
+  cam.az += (cam.tAz - cam.az) * kf; cam.el += (cam.tEl - cam.el) * kf; cam.dist += (cam.tDist - cam.dist) * kf;
+  const B = camBasis();
+
+  gl.bindFramebuffer(gl.FRAMEBUFFER, fbo); gl.viewport(0, 0, RW, RH);
+  gl.useProgram(P1.p);
+  gl.uniform2f(P1.u.uRes, RW, RH); gl.uniform3fv(P1.u.uPos, B.pos);
+  gl.uniformMatrix3fv(P1.u.uCam, false, [...B.r, ...B.u, ...B.f]);
+  gl.uniform1f(P1.u.uTan, TAN); gl.uniform1f(P1.u.uTime, simT); gl.uniform1f(P1.u.uLens, lens); gl.uniform1f(P1.u.uDop, dop);
+  gl.uniform1f(P1.u.uFar, Math.max(60, cam.dist + 6));
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, cv.width, cv.height);
+  gl.useProgram(P2.p); gl.bindTexture(gl.TEXTURE_2D, tex); gl.generateMipmap(gl.TEXTURE_2D);
+  gl.uniform1i(P2.u.uTex, 0); gl.uniform2f(P2.u.uRes, cv.width, cv.height);
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+  // 커서 광선
+  if (mouse && !dragging) {
+    const key = [mouse.x, mouse.y, cam.az.toFixed(3), cam.el.toFixed(3), cam.dist.toFixed(2), lens].join();
+    if (key !== lastMouseKey) { lastMouseKey = key; drawRay(trace(B.pos, rayDir(B, mouse.x, mouse.y))); }
+    rayEl.classList.add('show');
+  } else rayEl.classList.remove('show');
+
+  // 느리면 해상도를 낮춘다
+  acc += dt; nfr++;
+  if (acc > 1.5) {
+    const ms = acc / nfr * 1000; acc = 0; nfr = 0;
+    if (ms > 30 && quality > .5) { quality = Math.max(.5, quality - .17); resize(); }
+  }
+  requestAnimationFrame(frame);
+}
+resize(); requestAnimationFrame(frame);
+</script>
+<script>if (/\/pm(\/|$)/.test(new URL(document.referrer || location.href).pathname)) document.getElementById('lab-back').href = '/pm/lab';</script>
+</body>
+</html>

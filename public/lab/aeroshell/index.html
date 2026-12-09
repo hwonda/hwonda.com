@@ -1,0 +1,717 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>AEROSHELL 70° · Shock Layer Lab</title>
+<meta name="description" content="극초음속 진입 캡슐 앞 충격층 시뮬레이터. 70° 구-원뿔 진입체 앞의 활 모양 충격파, 두 온도의 비평형 완화, 공기 분자의 해리, 표면 가열을 단계별로 본다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+  :root {
+    --bg: #0b0d12;
+    --panel: rgba(13, 16, 22, 0.8);
+    --line: rgba(255, 255, 255, 0.08);
+    --text: #e6e8ee;
+    --text2: #c7cbd6;
+    --muted: #7f8699;
+    --amber: #f0b45a;
+    --red: #ff5e5b;
+    --cyan: #5fd3ff;
+    --green: #7ee0a1;
+    --mono: 'JetBrains Mono', ui-monospace, monospace;
+    --sans: 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, system-ui, 'Segoe UI', 'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); color: var(--text); font-family: var(--sans); }
+  canvas#c { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  svg#leaders { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  #labels { position: fixed; inset: 0; pointer-events: none; }
+  .lbl { position: absolute; left: 0; top: 0; padding: 5px 9px 6px; background: rgba(10, 12, 17, 0.82); border-left: 2px solid var(--amber);
+         font: 700 10px/1.25 var(--sans); letter-spacing: .04em; white-space: nowrap; transition: opacity .25s; color: var(--text2); }
+  .lbl b { display: block; font: 600 12px/1.3 var(--mono); letter-spacing: 0; color: var(--text); margin-top: 2px; }
+  .lbl.right { border-left: 0; border-right: 2px solid var(--amber); text-align: right; }
+
+  .panel { background: var(--panel); border: 1px solid var(--line); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); position: relative; }
+  .panel::before, .panel::after { content: ''; position: absolute; width: 8px; height: 8px; border-color: rgba(240, 180, 90, .55); border-style: solid; pointer-events: none; }
+  .panel::before { left: -1px; top: -1px; border-width: 1px 0 0 1px; }
+  .panel::after { right: -1px; bottom: -1px; border-width: 0 1px 1px 0; }
+  .ph { font: 700 10px/1.2 var(--sans); letter-spacing: .14em; color: var(--muted); text-transform: uppercase; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .ph em { font-style: normal; color: var(--amber); letter-spacing: .04em; text-transform: none; }
+  .box { padding: 10px; }
+
+  #left, #right { position: fixed; top: 14px; bottom: 12px; display: flex; flex-direction: column; gap: 10px; overflow: auto; scrollbar-width: none; }
+  #left > *, #right > * { flex-shrink: 0; }
+  #left { left: 14px; width: 244px; }
+  #right { right: 14px; width: 250px; gap: 8px; }
+  #title h1 { margin: 0; font: 800 19px/1 var(--sans); letter-spacing: .12em; }
+  #title h1 i { font-style: normal; color: var(--amber); }
+  #title p { margin: 6px 0 0; font: 600 9.5px/1.45 var(--sans); letter-spacing: .14em; color: var(--muted); text-transform: uppercase; }
+  .modes { padding: 6px 0; }
+  .mode { display: grid; grid-template-columns: 26px 1fr 14px; align-items: center; padding: 6px 12px 6px 10px; cursor: pointer; border: 0; border-left: 2px solid transparent; background: none; color: inherit; width: 100%; text-align: left; font: inherit; }
+  .mode:hover { background: rgba(255, 255, 255, .03); }
+  .mode .n { font: 500 11px var(--mono); color: var(--muted); }
+  .mode .t { font: 700 12.5px/1.2 var(--sans); letter-spacing: .02em; }
+  .mode .s { grid-column: 2; font: 400 10.5px/1.35 var(--sans); color: var(--muted); }
+  .mode .dot { width: 8px; height: 8px; border-radius: 50%; border: 1px solid #5d6475; grid-row: 1; grid-column: 3; }
+  .mode.on { border-left-color: var(--amber); background: rgba(240, 180, 90, .06); }
+  .mode.on .n { color: var(--amber); }
+  .mode.on .dot { background: var(--amber); border-color: var(--amber); box-shadow: 0 0 8px var(--amber); }
+  .chips { display: grid; grid-template-columns: repeat(2, 1fr); gap: 5px; margin-top: 9px; }
+  .chips.c3 { grid-template-columns: repeat(3, 1fr); }
+  .chip { font: 700 10px/1 var(--sans); letter-spacing: .02em; padding: 7px 6px; text-align: center; border: 1px solid var(--line); background: rgba(255, 255, 255, .02); color: var(--text2); cursor: pointer; user-select: none; white-space: nowrap; }
+  .chip:hover { border-color: rgba(240, 180, 90, .4); }
+  .chip.on { color: #17130f; background: var(--amber); border-color: var(--amber); }
+  .chip kbd { float: right; font: 500 9px var(--mono); opacity: .6; }
+  .disp .chip { text-align: left; }
+  .sl { margin-top: 9px; }
+  .sl label { display: flex; justify-content: space-between; font: 600 10.5px/1.4 var(--sans); color: var(--text2); }
+  .sl label b { font: 500 11px var(--mono); color: var(--text); }
+  .sl input { width: 100%; accent-color: #f0b45a; margin: 3px 0 0; }
+  .cbar { height: 9px; margin-top: 10px; border: 1px solid var(--line); }
+  .cbl { display: flex; justify-content: space-between; font: 500 10px var(--mono); color: var(--muted); margin-top: 3px; gap: 6px; }
+  .cbl span:nth-child(2) { font: 500 10px var(--sans); color: var(--text2); text-align: center; }
+  .note { font: 400 10.5px/1.55 var(--sans); color: var(--muted); margin: 7px 0 0; }
+  .note b { color: var(--text2); font-weight: 600; }
+  #copy { font: 400 10px/1.55 var(--sans); color: var(--muted); }
+
+  #right .panel { padding: 9px 10px 10px; }
+  .big { font: 500 27px/1.05 var(--mono); margin-top: 7px; letter-spacing: -.02em; }
+  .big small { font: 500 10px var(--sans); color: var(--muted); letter-spacing: .04em; margin-left: 5px; }
+  .row { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font: 500 10.5px/1.9 var(--sans); color: var(--muted); }
+  .row b { font: 500 11px var(--mono); color: var(--text); white-space: nowrap; }
+  .bar { height: 6px; background: rgba(255, 255, 255, .06); margin: 2px 0 3px; position: relative; overflow: hidden; }
+  .bar i { position: absolute; inset: 0 auto 0 0; background: linear-gradient(90deg, #8a4a14, var(--amber)); transition: width .2s; }
+  .atoms { display: flex; gap: 12px; margin-top: 7px; font: 500 10.5px var(--sans); color: var(--text2); }
+  .atoms i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; }
+
+  #probe { position: fixed; left: 270px; right: 276px; bottom: 12px; height: 204px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  #probe-head { position: absolute; left: 10px; top: -9px; background: #0f131a; border: 1px solid var(--line); padding: 3px 8px; font: 700 10px var(--sans); letter-spacing: .1em; color: var(--amber); z-index: 2; }
+  #probe-head span { color: var(--muted); font-weight: 500; letter-spacing: 0; margin-left: 8px; }
+  .chart { padding: 14px 10px 4px; display: flex; flex-direction: column; min-width: 0; min-height: 0; border-left: 1px solid var(--line); }
+  .chart:first-of-type { border-left: 0; }
+  .chart .ct { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .chart .ct b { font: 700 11px var(--sans); color: var(--text); white-space: nowrap; }
+  .chart .ct span { font: 500 10px var(--sans); color: var(--text2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .chart .ct span i { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin: 0 4px 0 9px; vertical-align: -1px; }
+  .chart svg { flex: 1; min-height: 0; width: 100%; display: block; }
+  svg text { font-family: var(--mono); }
+  #tip { position: fixed; z-index: 10; pointer-events: none; background: rgba(10, 12, 17, .95); border: 1px solid rgba(240, 180, 90, .35); padding: 6px 8px; font: 500 10.5px/1.6 var(--sans); color: var(--text2); display: none; white-space: nowrap; }
+  #tip b { font: 500 11px var(--mono); color: var(--text); margin-left: 10px; float: right; }
+  #tip h6 { margin: 0 0 2px; font: 700 10.5px var(--sans); color: var(--text); }
+  #tip div { clear: both; }
+  #tip i { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
+  #flow { position: fixed; left: 50%; top: 16px; transform: translateX(-50%); font: 700 10px var(--sans); letter-spacing: .24em; color: var(--muted); background: rgba(10, 12, 17, .55); padding: 6px 14px; border: 1px solid var(--line); white-space: nowrap; }
+  #flow b { color: var(--amber); font-weight: 800; }
+  @media (max-width: 1100px) { #right { display: none; } #probe { right: 14px; } }
+  @media (max-width: 760px) { #probe { display: none; } #left { width: 210px; } #flow { display: none; } }
+  /* 공방 목록으로 돌아가는 링크 (hwonda.com 에 올리면서 추가) */
+  #lab-back { display: block; width: fit-content; margin-top: 8px; font-size: 11px; font-weight: 600; line-height: 1; letter-spacing: .06em; color: inherit; opacity: .6; text-decoration: none; pointer-events: auto; cursor: pointer; }
+  #lab-back:hover { opacity: 1; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<canvas id="c"></canvas>
+<svg id="leaders"></svg>
+<div id="labels"></div>
+<div id="flow">자유류 <b>→</b> <span id="flow-v">5,162 m/s</span></div>
+
+<div id="left">
+  <div id="title" class="panel box"><h1>AEROSHELL <i>70°</i></h1><p>Non-equilibrium shock layer<br>field simulator</p><a id="lab-back" href="/fe/lab">← 공방</a></div>
+  <div class="panel modes" id="modes"></div>
+  <div class="panel box"><div class="ph">표시</div><div class="chips disp" id="disp"></div></div>
+  <div class="panel box">
+    <div class="ph">단면 물리량</div>
+    <div class="chips" id="fields"></div>
+    <div class="cbar" id="cbar"></div>
+    <div class="cbl"><span id="cb-min">0</span><span id="cb-name"></span><span id="cb-max"></span></div>
+  </div>
+  <div class="panel box">
+    <div class="ph">유동 조건 <em id="cond-name">논문 6.4절</em></div>
+    <div class="sl"><label>속도 u∞ <b id="v-u"></b></label><input type="range" id="s-u" min="2500" max="7500" step="50"></div>
+    <div class="sl"><label>밀도 ρ∞ <b id="v-rho"></b></label><input type="range" id="s-rho" min="-4" max="-1.7" step="0.01"></div>
+    <div class="sl"><label>캡슐 지름 D <b id="v-d"></b></label><input type="range" id="s-d" min="-1.4" max="0.4233" step="0.01"></div>
+    <div class="chips"><div class="chip" id="pre-paper">논문 조건</div><div class="chip" id="pre-flight">실제 크기 2.65 m</div></div>
+    <p class="note">자유류 온도 1,113 K, 벽 온도 300 K 고정. 지름을 키우면 유동이 충격층을 지나는 시간이 길어져 평형에 더 가까워진다.</p>
+  </div>
+  <div class="panel box" id="copy">
+    모델 출처: 김동욱, 「Adaptive Zonal Hybrid AUSM 계열 기법 개발과 열화학적 비평형 극초음속 유동 해석자로의 적용」, 인하대학교 박사학위논문, 2025. 4장의 열화학 모델(표 4~6, 식 4-48~4-71)과 6.4절 유동 조건을 사용했다. 논문의 해석자·격자·그림은 쓰지 않았다.
+  </div>
+</div>
+
+<div id="right">
+  <div class="panel"><div class="ph">충격파 직후 <em>동결 상태</em></div>
+    <div class="big"><span id="r-t2">–</span><small>K 병진-회전 온도</small></div>
+    <div class="row"><span>진동 온도 (아직 그대로)</span><b id="r-tv0">–</b></div>
+    <div class="row"><span>마하수</span><b id="r-mach">–</b></div>
+    <div class="row"><span>전엔탈피</span><b id="r-h0">–</b></div></div>
+  <div class="panel"><div class="ph">충격층 <em>정체선 계산</em></div>
+    <div class="row"><span>충격파 이격 거리 Δ</span><b id="r-delta">–</b></div>
+    <div class="row"><span>벽 근처 기체 온도</span><b id="r-tend">–</b></div>
+    <div class="row"><span>진동 온도 최댓값</span><b id="r-tvmax">–</b></div>
+    <div class="row"><span>밀도비 ρ/ρ∞</span><b id="r-rr">–</b></div>
+    <div class="row"><span>O₂ 해리</span><b id="r-do">–</b></div><div class="bar"><i id="b-do"></i></div>
+    <div class="row"><span>N₂ 해리</span><b id="r-dn">–</b></div><div class="bar"><i id="b-dn"></i></div>
+    <div class="row"><span>두 온도가 처음 교차하는 지점</span><b id="r-eq">–</b></div></div>
+  <div class="panel"><div class="ph">정체점 <em>근사식</em></div>
+    <div class="row"><span>압력</span><b id="r-ps">–</b></div>
+    <div class="row"><span>열유속 (Sutton–Graves)</span><b id="r-q">–</b></div>
+    <p class="note">표면 색은 열유속의 상대 분포다. 온도가 아니며, 분포 모양은 근사다.</p></div>
+  <div class="panel"><div class="ph">분자 표시</div>
+    <div class="atoms"><span><i style="background:#6aa5ff"></i>질소 원자</span><span><i style="background:#ff7a45"></i>산소 원자</span></div>
+    <p class="note">둘이 붙어 있으면 분자(N₂, O₂), 떨어지면 해리된 원자다. 크기는 실제와 다르게 크게 그렸다.</p></div>
+  <div class="panel"><div class="ph">계산과 연출의 구분</div>
+    <p class="note"><b>계산:</b> 정체선을 따라가는 기체의 두 온도와 5개 화학종 변화(아래 그래프), 이격 거리.</p>
+    <p class="note"><b>근사·연출:</b> 충격파 곡면 모양, 정체선 밖의 단면 분포, 표면 열유속 분포, 분자의 움직임. 벽 바로 앞 경계층은 계산하지 않는다.</p></div>
+</div>
+
+<div class="panel" id="probe">
+  <div id="probe-head">정체선 프로브<span id="probe-sub"></span></div>
+  <div class="chart" id="ch-t"></div>
+  <div class="chart" id="ch-x"></div>
+</div>
+<div id="tip"></div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+
+const $ = (id) => document.getElementById(id);
+const lerp = (a, b, t) => a + (b - a) * t;
+const clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
+const sstep = (t) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
+const rand = (() => { let s = 4711; return () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646; })();
+const fmt = (x, d = 0) => x.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
+
+/* =====================================================================
+   Stagnation-streamline relaxation model
+   Frozen normal shock, then a Lagrangian reactor: Park two-temperature
+   chemistry (5 species, 17 reactions), Landau-Teller / Millikan-White
+   vibrational relaxation with Park's high-temperature correction.
+   Data: thesis Tables 4, 5, 6 and Eq. 4-48 ~ 4-71.
+   ===================================================================== */
+const RU = 8314.462;
+const MW = [28.02, 32.0, 30.01, 14.01, 16.0], THV = [3395, 2239, 2817, 0, 0], HF = [0, 0, 3.016e6, 33.605e6, 15.425e6]; // N2 O2 NO N O
+const RS = MW.map((m) => RU / m), CP = RS.map((r, i) => (i < 3 ? 3.5 : 2.5) * r);
+const KEQ = [ // Park equilibrium-constant fits, rows for N = 1e14 .. 1e19 [1/cm3]
+  [[3.4907, 0.83133, 4.0978, -12.728, 0.07487], [2.0723, 1.3897, 2.0617, -11.828, 0.015105], [1.606, 1.5732, 1.3923, -11.533, -0.004543], [1.5351, 1.6061, 1.2993, -11.494, -0.00698], [1.4766, 1.6291, 1.2153, -11.457, -0.009444], [1.4766, 1.6291, 1.2153, -11.457, -0.009444]],
+  [[1.8103, 1.9607, 3.5716, -7.3623, 0.083861], [0.91354, 2.316, 2.2885, -6.7969, 0.046338], [0.64183, 2.4253, 1.9026, -6.6277, 0.035151], [0.55388, 2.46, 1.7763, -6.572, 0.031445], [0.52455, 2.4715, 1.7342, -6.5534, 0.030209], [0.50989, 2.4773, 1.7132, -6.5441, 0.029591]],
+  [[2.1649, 0.078577, 2.8508, -8.5422, 0.053043], [1.0072, 0.53545, 1.1911, -7.8098, 0.004394], [0.63817, 0.68189, 0.66336, -7.5773, -0.011025], [0.55889, 0.71558, 0.55396, -7.5304, -0.014089], [0.515, 0.73286, 0.49096, -7.5025, -0.015938], [0.50765, 0.73575, 0.48042, -7.4979, -0.016247]],
+  [[1.3261, 0.75268, 1.2474, -4.1857, 0.02184], [1.0653, 0.85417, 0.87093, -4.0188, 0.010721], [0.96794, 0.89131, 0.7291, -3.9555, 0.006488], [0.97646, 0.89043, 0.74572, -3.9642, 0.007123], [0.96188, 0.89617, 0.72479, -3.955, 0.006509], [0.96921, 0.89329, 0.73531, -3.9596, 0.006818]],
+  [[0.35438, -1.8821, -0.72111, -1.1797, -0.030831], [0.093613, -1.7806, -1.0975, -1.0128, -0.041949], [-0.003732, -1.7434, -1.2394, -0.94952, -0.046182], [0.004815, -1.7443, -1.2227, -0.95824, -0.045545], [-0.009758, -1.7386, -1.2436, -0.949, -0.046159], [-0.002428, -1.7415, -1.2331, -0.95365, -0.04585]],
+];
+const evib = (i, T) => (THV[i] ? RS[i] * THV[i] / Math.expm1(THV[i] / T) : 0);
+const cvvib = (i, T) => { if (!THV[i]) return 0; const x = THV[i] / T, e = Math.exp(x); return RS[i] * x * x * e / ((e - 1) * (e - 1)); };
+function keq(k, T, nd) {
+  const Z = 1e4 / T, x = clamp(Math.log10(nd) - 14, 0, 5), a = Math.min(4, Math.floor(x)), f = x - a, A = KEQ[k][a], B = KEQ[k][a + 1];
+  const c = (q) => A[q] + (B[q] - A[q]) * f;
+  return Math.exp(c(0) / Z + c(1) + c(2) * Math.log(Z) + c(3) * Z + c(4) * Z * Z);
+}
+function tvFromEv(Y, Ev, Tv) {
+  for (let it = 0; it < 40; it++) {
+    let f = -Ev, d = 0;
+    for (let i = 0; i < 3; i++) { f += Y[i] * evib(i, Tv); d += Y[i] * cvvib(i, Tv); }
+    if (d < 1e-12) break;
+    const dT = f / d; Tv = Math.max(Tv * 0.5, Math.min(Tv * 2, Tv - dT));
+    if (Math.abs(dT) < 1e-6 * Tv) break;
+  }
+  return Tv;
+}
+function solveLine(P) {
+  const Y0 = [0.767, 0.233, 0, 0, 0];
+  const Rm0 = Y0.reduce((a, y, i) => a + y * RS[i], 0), p1 = P.rho * Rm0 * P.T, M1 = P.u / Math.sqrt(1.4 * Rm0 * P.T), M2 = M1 * M1;
+  const rho2 = P.rho * 6 * M2 / (M2 + 5), p2 = p1 * (7 * M2 - 1) / 6, T2 = P.T * (7 * M2 - 1) * (M2 + 5) / (36 * M2), u2 = P.u * P.rho / rho2;
+  const Ev0 = Y0.reduce((a, y, i) => a + y * evib(i, P.T), 0);
+  const h0 = Y0.reduce((a, y, i) => a + y * (CP[i] * P.T + HF[i]), 0) + Ev0 + 0.5 * P.u * P.u;
+  let delta = 0.78 * P.Reff * P.rho / rho2 * 0.6, out = null;
+  const aux = { T: T2, Tv: P.T, rho: rho2, p: p2, u: u2 };
+  function rhs(y, dy) {
+    const s = y[6], u = u2 * Math.max(0, 1 - s / delta), p = p2 + 0.5 * rho2 * (u2 * u2 - u * u);
+    let cpm = 0, hf = 0, Rm = 0;
+    for (let i = 0; i < 5; i++) { const yi = Math.max(y[i], 0); cpm += yi * CP[i]; hf += yi * HF[i]; Rm += yi * RS[i]; }
+    const T = Math.max(200, (h0 - 0.5 * u * u - y[5] - hf) / cpm), rho = p / (Rm * T);
+    const Tv = (aux.Tv = tvFromEv(y, y[5], aux.Tv));
+    aux.T = T; aux.rho = rho; aux.p = p; aux.u = u;
+    const c = [0, 0, 0, 0, 0]; let ctot = 0;
+    for (let i = 0; i < 5; i++) { c[i] = Math.max(y[i], 0) * rho / MW[i] * 1e-3; ctot += c[i]; } // mol/cm3
+    const nd = ctot * 6.02214e23, Ta = Math.sqrt(T * Tv), cm = c[0] + c[1] + c[2], ca = c[3] + c[4];
+    const kd = (C, n, th) => C * Math.pow(Ta, n) * Math.exp(-th / Ta);          // dissociation: controlled by sqrt(T Tv)
+    const kb = (C, n, th, K) => C * Math.pow(T, n) * Math.exp(-th / T) / K;      // k_b = k_f(T) / K_eq(T)
+    const K1 = keq(0, T, nd), K2 = keq(1, T, nd), K3 = keq(2, T, nd), K4 = keq(3, T, nd), K5 = keq(4, T, nd);
+    const R1 = -(kd(7e21, -1.6, 113200) * cm + kd(3e22, -1.6, 113200) * ca) * c[0] + (kb(7e21, -1.6, 113200, K1) * cm + kb(3e22, -1.6, 113200, K1) * ca) * c[3] * c[3];
+    const R2 = -(kd(2e21, -1.5, 59500) * cm + kd(1e22, -1.5, 59500) * ca) * c[1] + (kb(2e21, -1.5, 59500, K2) * cm + kb(1e22, -1.5, 59500, K2) * ca) * c[4] * c[4];
+    const m3a = c[0] + c[1], m3b = c[2] + c[3] + c[4];
+    const R3 = -(kd(5e15, 0, 75500) * m3a + kd(1.1e17, 0, 75500) * m3b) * c[2] + (kb(5e15, 0, 75500, K3) * m3a + kb(1.1e17, 0, 75500, K3) * m3b) * c[3] * c[4];
+    const kf4 = 6.4e17 / T * Math.exp(-38400 / T), kf5 = 8.4e12 * Math.exp(-19450 / T);
+    const R4 = -kf4 * c[0] * c[4] + kf4 / K4 * c[2] * c[3];
+    const R5 = -kf5 * c[2] * c[4] + kf5 / K5 * c[1] * c[3];
+    const w = [R1 + R4, R2 - R5, R3 - R4 + R5, -2 * R1 - R3 - R4 - R5, -2 * R2 - R3 + R4 + R5];
+    for (let i = 0; i < 5; i++) dy[i] = w[i] * MW[i] * 1e3 / rho;
+    const patm = p / 101325, ntot = ctot * 6.02214e29, sig = 1e-21 * (50000 / T) * (50000 / T);
+    let dEv = 0;
+    for (let i = 0; i < 3; i++) {
+      let sx = 0;
+      for (let r = 0; r < 5; r++) {
+        const mu = MW[i] * MW[r] / (MW[i] + MW[r]), A = 1.16e-3 * Math.sqrt(mu) * Math.pow(THV[i], 4 / 3);
+        sx += (c[r] / ctot) / (Math.exp(A * (Math.pow(T, -1 / 3) - 0.015 * Math.pow(mu, 0.25)) - 18.42) / patm);
+      }
+      const tau = 1 / sx + 1 / (Math.sqrt(8 * RU * T / (Math.PI * MW[i])) * sig * ntot);
+      dEv += Math.max(y[i], 0) * (evib(i, T) - evib(i, Tv)) / tau + dy[i] * evib(i, Tv); // Landau-Teller + non-preferential coupling
+    }
+    dy[5] = dEv; dy[6] = u;
+  }
+  for (let iter = 0; iter < 7; iter++) {
+    const y = [...Y0, Ev0, 0], n = 7, k = Array.from({ length: 6 }, () => new Float64Array(n)), yt = new Float64Array(n);
+    aux.Tv = P.T;
+    const rec = { s: [], T: [], Tv: [], rho: [], Y: [[], [], [], [], []] };
+    const push = () => { rec.s.push(y[6]); rec.T.push(aux.T); rec.Tv.push(aux.Tv); rec.rho.push(aux.rho); for (let i = 0; i < 5; i++) rec.Y[i].push(y[i]); };
+    let h = 1e-10, steps = 0;
+    rhs(y, k[0]); push();
+    const sEnd = 0.985 * delta;
+    while (y[6] < sEnd && steps < 300000) { // Cash-Karp RK45, adaptive
+      rhs(y, k[0]);
+      h = Math.min(h, 0.004 * delta / Math.max(aux.u, 1e-3 * u2));
+      for (let i = 0; i < n; i++) yt[i] = y[i] + h * 0.2 * k[0][i]; rhs(yt, k[1]);
+      for (let i = 0; i < n; i++) yt[i] = y[i] + h * (0.075 * k[0][i] + 0.225 * k[1][i]); rhs(yt, k[2]);
+      for (let i = 0; i < n; i++) yt[i] = y[i] + h * (0.3 * k[0][i] - 0.9 * k[1][i] + 1.2 * k[2][i]); rhs(yt, k[3]);
+      for (let i = 0; i < n; i++) yt[i] = y[i] + h * (-11 / 54 * k[0][i] + 2.5 * k[1][i] - 70 / 27 * k[2][i] + 35 / 27 * k[3][i]); rhs(yt, k[4]);
+      for (let i = 0; i < n; i++) yt[i] = y[i] + h * (1631 / 55296 * k[0][i] + 175 / 512 * k[1][i] + 575 / 13824 * k[2][i] + 44275 / 110592 * k[3][i] + 253 / 4096 * k[4][i]); rhs(yt, k[5]);
+      let err = 0;
+      for (let i = 0; i < n; i++) {
+        const y5 = h * (37 / 378 * k[0][i] + 250 / 621 * k[2][i] + 125 / 594 * k[3][i] + 512 / 1771 * k[5][i]);
+        const y4 = h * (2825 / 27648 * k[0][i] + 18575 / 48384 * k[2][i] + 13525 / 55296 * k[3][i] + 277 / 14336 * k[4][i] + 0.25 * k[5][i]);
+        const sc = i < 5 ? 1e-5 : i === 5 ? 1e-5 * (Math.abs(y[5]) + 1e3) : 1e-5 * delta;
+        err = Math.max(err, Math.abs(y5 - y4) / sc); yt[i] = y5;
+      }
+      steps++;
+      if (err <= 1) {
+        for (let i = 0; i < n; i++) y[i] += yt[i];
+        for (let i = 0; i < 5; i++) if (y[i] < 0) y[i] = 0;
+        rhs(y, k[0]); push();
+        h *= Math.min(4, 0.9 * Math.pow(Math.max(err, 1e-10), -0.2));
+      } else h *= Math.max(0.2, 0.9 * Math.pow(err, -0.25));
+    }
+    let m = 0; for (let q = 1; q < rec.s.length; q++) m += 0.5 * (rec.rho[q] + rec.rho[q - 1]) * (rec.s[q] - rec.s[q - 1]);
+    const rhoBar = m / rec.s[rec.s.length - 1], dNew = 0.78 * P.Reff * P.rho / rhoBar; // stand-off closure
+    out = { rec, delta, M1, T2, p2, rho2, u2, h0 };
+    if (Math.abs(dNew - delta) < 0.01 * delta) break;
+    delta = 0.5 * (delta + dNew);
+  }
+  out.pstag = p2 + 0.5 * rho2 * u2 * u2;
+  out.qstag = 1.7415e-4 * Math.sqrt(P.rho / P.Rn) * Math.pow(P.u, 3) * (1 - 1005 * P.Tw / h0); // Sutton-Graves, W/m2
+  return out;
+}
+
+/* =====================================================================
+   Geometry (lengths in base radii): 70-deg sphere-cone, Rn/D = 0.25
+   ===================================================================== */
+const RN = 0.5, R1 = RN * Math.sin(20 * Math.PI / 180), X1 = RN * (1 - Math.cos(20 * Math.PI / 180)), COT70 = 1 / Math.tan(70 * Math.PI / 180);
+const RSH = 0.05, R2 = 0.95 + RSH * Math.cos(70 * Math.PI / 180), X2 = X1 + (R2 - R1) * COT70, XC = X2 + RSH * Math.sin(70 * Math.PI / 180);
+const AFT = 46.63 * Math.PI / 180, XA = XC + RSH * Math.sin(AFT), RA = 0.95 + RSH * Math.cos(AFT), RBK = 0.3, XEND = XA + (RA - RBK) / Math.tan(AFT);
+function xb(r) { // forebody surface, r in [0, 1]
+  if (r <= R1) return RN - Math.sqrt(RN * RN - r * r);
+  if (r <= R2) return X1 + (r - R1) * COT70;
+  return XC - Math.sqrt(Math.max(0, RSH * RSH - (r - 0.95) * (r - 0.95)));
+}
+function xback(r) { return r >= RA ? XC + Math.sqrt(Math.max(0, RSH * RSH - (r - 0.95) * (r - 0.95))) : r >= RBK ? XA + (RA - r) / Math.tan(AFT) : XEND; }
+const DR = 0.01, NR = 186, RMAX = (NR - 1) * DR, XS = new Float64Array(NR), SG = new Float64Array(NR);
+let DV = 0.07; // visual stand-off = delta / base radius
+function buildShock() {
+  const g = (r) => 1 + 0.9 * r * r, f = (r) => xb(r) - DV * g(r);
+  let x = f(0), sl0 = 0;
+  for (let i = 0; i < NR; i++) {
+    const r = i * DR; let sl;
+    if (r <= 0.9) { XS[i] = f(r); sl = (f(r + 0.002) - f(Math.max(0, r - 0.002))) / (r < 0.002 ? 0.002 : 0.004); sl0 = sl; x = XS[i]; }
+    else { sl = lerp(sl0, 1.55, sstep((r - 0.9) / 1.5)); x += sl * DR; XS[i] = x; }
+    SG[i] = 1 / (1 + sl * sl);
+  }
+}
+const tab = (A, r) => { const q = clamp(r / DR, 0, NR - 1.001), i = Math.floor(q); return A[i] + (A[i + 1] - A[i]) * (q - i); };
+const xs = (r) => tab(XS, r), sig = (r) => tab(SG, r);
+
+/* =====================================================================
+   Renderer / scene
+   ===================================================================== */
+const canvas = $('c');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.toneMapping = THREE.AgXToneMapping;
+renderer.toneMappingExposure = 1.0;
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x0b0d12);
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+scene.environmentIntensity = 0.55;
+const camera = new THREE.PerspectiveCamera(30, innerWidth / innerHeight, 0.02, 200);
+const controls = new OrbitControls(camera, canvas);
+controls.enableDamping = true; controls.dampingFactor = 0.07; controls.minDistance = 0.35; controls.maxDistance = 24; controls.autoRotateSpeed = 0.5;
+const composer = new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene, camera));
+const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.5, 0.5, 1.15);
+composer.addPass(bloom);
+composer.addPass(new OutputPass());
+
+const key = new THREE.DirectionalLight(0xfff1e0, 2.2); key.position.set(-4, 6, 7); scene.add(key);
+const rim = new THREE.DirectionalLight(0x6fbcff, 1.1); rim.position.set(5, 2, -6); scene.add(rim);
+scene.add(new THREE.HemisphereLight(0x8a96b8, 0x0b0d12, 0.35));
+const grid = new THREE.GridHelper(40, 80, 0x2d3546, 0x171c26); grid.position.y = -3.0; grid.material.transparent = true; grid.material.opacity = 0.55; scene.add(grid);
+
+// ---- colour ramps (single hue, dark -> light) ----------------------------
+function ramp(stops) {
+  const rgb = stops.map((s) => [parseInt(s.slice(1, 3), 16), parseInt(s.slice(3, 5), 16), parseInt(s.slice(5, 7), 16)]), lut = new Uint8Array(256 * 3);
+  for (let k = 0; k < 256; k++) { const t = k / 255 * (rgb.length - 1), a = Math.min(rgb.length - 2, Math.floor(t)), f = t - a; for (let q = 0; q < 3; q++) lut[k * 3 + q] = Math.round(rgb[a][q] + (rgb[a + 1][q] - rgb[a][q]) * f); }
+  return { lut, css: `linear-gradient(90deg,${stops.join(',')})` };
+}
+const HOT = ramp(['#140b0a', '#4a1608', '#a8380c', '#ec7a1c', '#ffc766', '#fff6e0']);
+const TEAL = ramp(['#07151b', '#0c4656', '#178f96', '#6fd8cb', '#eefffb']);
+
+// ---- capsule -------------------------------------------------------------
+const prof = [], qrel = [];
+const qFore = (r) => (r <= R1 ? 1 - 0.25 * (r / R1) * (r / R1) : lerp(0.75, 0.5, clamp((r - R1) / (0.9 - R1), 0, 1))) + 0.3 * Math.exp(-Math.pow((r - 0.975) / 0.03, 2));
+for (let i = 0; i <= 40; i++) { const r = R1 * i / 40; prof.push(new THREE.Vector2(r, xb(r))); qrel.push(qFore(r)); }
+for (let i = 1; i <= 50; i++) { const r = lerp(R1, R2, i / 50); prof.push(new THREE.Vector2(r, xb(r))); qrel.push(qFore(r)); }
+for (let i = 1; i <= 24; i++) { const a = lerp(160, 90 - 46.63, i / 24) * Math.PI / 180; prof.push(new THREE.Vector2(0.95 + RSH * Math.sin(a), XC + RSH * Math.cos(a))); qrel.push(lerp(qFore(R2), 0.05, sstep(i / 18))); }
+for (let i = 1; i <= 16; i++) { const r = lerp(RA, RBK, i / 16); prof.push(new THREE.Vector2(r, xback(r))); qrel.push(0.04); }
+prof.push(new THREE.Vector2(RBK - 0.03, XEND + 0.02)); qrel.push(0.03); prof.push(new THREE.Vector2(0, XEND + 0.02)); qrel.push(0.03);
+const heatData = new Uint8Array(prof.length * 4);
+for (let j = 0; j < prof.length; j++) { const k = Math.round(clamp(qrel[j], 0, 1) * 255); heatData[j * 4] = HOT.lut[k * 3]; heatData[j * 4 + 1] = HOT.lut[k * 3 + 1]; heatData[j * 4 + 2] = HOT.lut[k * 3 + 2]; heatData[j * 4 + 3] = 255; }
+const heatTex = new THREE.DataTexture(heatData, 1, prof.length); heatTex.colorSpace = THREE.SRGBColorSpace; heatTex.magFilter = heatTex.minFilter = THREE.LinearFilter; heatTex.needsUpdate = true;
+const bodyGeo = new THREE.LatheGeometry(prof, 128); bodyGeo.rotateZ(-Math.PI / 2);
+const bodyMat = new THREE.MeshStandardMaterial({ color: 0x2a2623, roughness: 0.78, metalness: 0.15, emissive: 0xffffff, emissiveMap: heatTex, emissiveIntensity: 0.25 });
+const body = new THREE.Mesh(bodyGeo, bodyMat); scene.add(body);
+const sting = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.14, 3.2, 40), new THREE.MeshStandardMaterial({ color: 0x8a9099, roughness: 0.35, metalness: 0.85 }));
+sting.rotation.z = Math.PI / 2; sting.position.x = XEND + 1.6; scene.add(sting);
+
+// ---- bow shock -----------------------------------------------------------
+const shockMat = new THREE.ShaderMaterial({
+  uniforms: { uOp: { value: 1 } }, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
+  vertexShader: 'varying vec3 vN; varying vec3 vV; void main(){ vec4 mv = modelViewMatrix * vec4(position, 1.0); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }',
+  fragmentShader: 'uniform float uOp; varying vec3 vN; varying vec3 vV; void main(){ float f = pow(1.0 - abs(dot(normalize(vN), normalize(vV))), 2.2); gl_FragColor = vec4(vec3(1.0, 0.72, 0.42) * (0.07 + 0.7 * f) * uOp, 1.0); }',
+});
+const shock = new THREE.Mesh(new THREE.BufferGeometry(), shockMat); scene.add(shock);
+const edgeMat = new THREE.LineBasicMaterial({ color: new THREE.Color(2.6, 1.7, 0.9), transparent: true });
+const edge = new THREE.LineSegments(new THREE.BufferGeometry(), edgeMat); scene.add(edge);
+function rebuildShockMesh() {
+  const pts = []; for (let i = 0; i < NR; i++) pts.push(new THREE.Vector2(i * DR + 1e-4, XS[i]));
+  shock.geometry.dispose();
+  shock.geometry = view.cut ? new THREE.LatheGeometry(pts, 72, Math.PI / 2, Math.PI) : new THREE.LatheGeometry(pts, 144);
+  shock.geometry.rotateZ(-Math.PI / 2);
+  const e = []; for (let i = 0; i < NR - 1; i++) for (const sgn of [1, -1]) e.push(XS[i], sgn * i * DR, 0.004, XS[i + 1], sgn * (i + 1) * DR, 0.004);
+  edge.geometry.dispose(); edge.geometry = new THREE.BufferGeometry(); edge.geometry.setAttribute('position', new THREE.Float32BufferAttribute(e, 3));
+}
+
+// ---- cut-plane field -----------------------------------------------------
+const FX0 = -0.55, FX1 = 2.35, FY = RMAX, FW = 432, FH = Math.round(FW * (2 * FY) / (FX1 - FX0));
+const fcv = document.createElement('canvas'); fcv.width = FW; fcv.height = FH;
+const fctx = fcv.getContext('2d'), fimg = fctx.createImageData(FW, FH);
+const fieldTex = new THREE.CanvasTexture(fcv); fieldTex.colorSpace = THREE.SRGBColorSpace; fieldTex.minFilter = THREE.LinearFilter;
+const plane = new THREE.Mesh(new THREE.PlaneGeometry(FX1 - FX0, 2 * FY), new THREE.MeshBasicMaterial({ map: fieldTex, transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false }));
+plane.position.set((FX0 + FX1) / 2, 0, 0); plane.renderOrder = 1; scene.add(plane);
+const NT = 256, tT = new Float32Array(NT), tTv = new Float32Array(NT), tX = [0, 1, 2, 3, 4].map(() => new Float32Array(NT)), tDO = new Float32Array(NT), tDN = new Float32Array(NT);
+const look = (A, eta) => { const q = clamp(eta, 0, 1) * (NT - 1), i = Math.min(NT - 2, Math.floor(q)); return A[i] + (A[i + 1] - A[i]) * (q - i); };
+const FIELDS = {
+  ttr: { name: '병진-회전 온도 [K]', cm: HOT }, tv: { name: '진동 온도 [K]', cm: HOT }, split: { name: '위: 병진-회전 / 아래: 진동 온도 [K]', cm: HOT },
+  xo: { name: '산소 원자 몰분율', cm: TEAL }, xn: { name: '질소 원자 몰분율', cm: TEAL },
+};
+function drawField() {
+  const F = FIELDS[view.field], lut = F.cm.lut, d = fimg.data, Tinf = cond.T, hi = view.field === 'xo' || view.field === 'xn' ? 0.4 : sol.T2;
+  const L1 = xb(1) - xs(1), base = hi > 1 ? Tinf / hi : 0;
+  for (let py = 0; py < FH; py++) {
+    const y = FY - (py + 0.5) / FH * 2 * FY, r = Math.abs(y), xsr = xs(r), sg = sig(r), inner = r <= 1, xbr = inner ? xb(r) : 0, xbk = inner ? xback(r) : 0;
+    const f = view.field === 'split' ? (y >= 0 ? 'ttr' : 'tv') : view.field;
+    for (let px = 0; px < FW; px++) {
+      const x = FX0 + (px + 0.5) / FW * (FX1 - FX0), o = (px + py * FW) * 4;
+      if (x < xsr || r >= RMAX) { d[o + 3] = 0; continue; }
+      let eta, e = 1, ex = 1;
+      if (inner && x < xbr) eta = (x - xsr) / (xbr - xsr);
+      else if (inner && x <= xbk) { d[o + 3] = 0; continue; }
+      else if (inner) { eta = 0.985; e = 0.3 * Math.exp(-(x - xbk) / 0.7) + 0.06; ex = 0.5; } // base wake
+      else { eta = (x - xsr) / (L1 + 2.2 * (r - 1)); e = Math.exp(-Math.max(0, x - XC) / 0.55); }
+      eta = Math.min(eta, 0.985);
+      let v;
+      if (f === 'ttr') v = (Tinf + (look(tT, eta) - Tinf) * sg * e) / hi;
+      else if (f === 'tv') v = (Tinf + (look(tTv, eta) - Tinf) * Math.pow(sg, 1.5) * e) / hi;
+      else v = look(tX[f === 'xo' ? 4 : 3], eta) * sg * sg * sg * ex / hi;
+      const k = Math.round(clamp(v, 0, 1) * 255) * 3;
+      d[o] = lut[k]; d[o + 1] = lut[k + 1]; d[o + 2] = lut[k + 2]; d[o + 3] = 242 * sstep((v - base) / 0.12); // gas at free-stream level stays transparent
+    }
+  }
+  fctx.putImageData(fimg, 0, 0); fieldTex.needsUpdate = true;
+  $('cbar').style.background = F.cm.css; $('cb-name').textContent = F.name; $('cb-min').textContent = '0';
+  $('cb-max').textContent = hi > 1 ? fmt(Math.round(hi / 10) * 10) : hi.toFixed(1);
+}
+
+// ---- molecules -----------------------------------------------------------
+const NM = 460, VFLOW = 1.5, XSTART = -1.7;
+const atomGeo = new THREE.SphereGeometry(1, 14, 10);
+const atoms = new THREE.InstancedMesh(atomGeo, new THREE.MeshStandardMaterial({ roughness: 0.35, metalness: 0.0, emissive: 0x222222 }), NM * 2);
+atoms.frustumCulled = false; atoms.renderOrder = 2; scene.add(atoms);
+const CN = new THREE.Color(0x6aa5ff), CO = new THREE.Color(0xff7a45);
+const mol = [];
+function respawn(m, init) {
+  // 40% of the molecules are seeded near the stagnation line
+  m.y0 = (rand() * 2 - 1) * (rand() < 0.4 ? 0.45 : 1.8); m.z = 0.02 + rand() * 0.05; m.r = Math.abs(m.y0); m.sy = m.y0 < 0 ? -1 : 1;
+  m.x = init ? lerp(XSTART, 2.3, rand()) : XSTART - rand() * 0.25; m.st = 0; m.vx = VFLOW; m.vr = 0;
+  m.o2 = rand() < 0.21; m.thr = rand(); m.dis = false; m.dt = 0; m.ang = rand() * 6.283; m.spin = (rand() - 0.5) * 5; m.ph = rand() * 6.283; m.tilt = (rand() - 0.5) * 1.2; m.tv = 0.12; m.r0 = m.r;
+  if (init && m.x > xs(m.r)) { m.x = XSTART + rand() * (xs(m.r) - XSTART); }
+}
+for (let i = 0; i < NM; i++) { const m = {}; respawn(m, true); mol.push(m); atoms.setColorAt(i * 2, CN); atoms.setColorAt(i * 2 + 1, CN); }
+const M4 = new THREE.Matrix4();
+function stepMolecules(dt, t) {
+  const sc = view.molScale, b0 = 1.05 * sc, tvRef = Math.max(sol.T2 * 0.6, 3000);
+  for (let i = 0; i < NM; i++) {
+    const m = mol[i];
+    if (m.st === 0) {
+      m.x += VFLOW * dt;
+      if (m.x >= xs(m.r)) { if (m.r < 0.955) { m.st = 1; m.r0 = Math.max(m.r, 0.004); } else { const s = sig(m.r); m.st = 2; m.vx = VFLOW * (1 - 0.5 * s); m.vr = VFLOW * 0.42 * s; m.tv = 0.12 + 0.5 * s * look(tTv, 0.1) / tvRef; } }
+    } else if (m.st === 1) {
+      m.r += VFLOW * (0.045 + 0.4 * Math.min(m.r, 1)) * dt;
+      const eta = Math.min(0.93, 1 - (m.r0 / m.r) * (m.r0 / m.r)), s = sig(m.r), rr = Math.min(m.r, 0.999);
+      m.x = xs(rr) + eta * (xb(rr) - xs(rr));
+      m.tv = clamp((cond.T + (look(tTv, eta) - cond.T) * Math.pow(s, 1.5)) / tvRef, 0.1, 1.4);
+      if (!m.dis && look(m.o2 ? tDO : tDN, eta) * s * s * s > m.thr) m.dis = true;
+      if (m.r >= 0.965) { m.st = 2; m.vx = VFLOW * 0.38; m.vr = VFLOW * 0.7; }
+    } else {
+      m.vx += (VFLOW * 0.92 - m.vx) * Math.min(1, dt * 1.3); m.vr += (VFLOW * 0.1 - m.vr) * Math.min(1, dt * 1.1);
+      m.x += m.vx * dt; m.r += m.vr * dt; m.tv += (0.15 - m.tv) * Math.min(1, dt * 0.8);
+      if (m.x > 2.4 || m.r > RMAX) respawn(m, false);
+    }
+    m.ang += m.spin * dt; if (m.dis) m.dt += dt;
+    const half = m.dis ? b0 + Math.min(m.dt * 0.09, 0.075) * (sc / 0.012) * 0.5 : b0 * (1 + 0.42 * m.tv * Math.sin(t * 38 + m.ph));
+    const cx = Math.cos(m.ang) * Math.cos(m.tilt), cy = Math.sin(m.ang) * Math.cos(m.tilt), cz = Math.sin(m.tilt) * 0.5;
+    const y = m.sy * m.r, vis = view.mol ? sc : 0;
+    const colA = m.o2 ? CO : CN;
+    M4.makeScale(vis, vis, vis); M4.setPosition(m.x + cx * half, y + cy * half, m.z + cz * half); atoms.setMatrixAt(i * 2, M4);
+    M4.setPosition(m.x - cx * half, y - cy * half, m.z - cz * half); atoms.setMatrixAt(i * 2 + 1, M4);
+    if (m.col !== m.o2) { atoms.setColorAt(i * 2, colA); atoms.setColorAt(i * 2 + 1, colA); m.col = m.o2; atoms.instanceColor.needsUpdate = true; }
+  }
+  atoms.instanceMatrix.needsUpdate = true;
+}
+
+// probe marker on the stagnation line (driven by chart hover)
+const probe = new THREE.Mesh(new THREE.TorusGeometry(0.022, 0.004, 8, 32), new THREE.MeshBasicMaterial({ color: new THREE.Color(2, 2, 2) }));
+probe.rotation.y = Math.PI / 2; probe.visible = false; scene.add(probe);
+
+/* =====================================================================
+   State, conditions, modes
+   ===================================================================== */
+const cond = { u: 5162, rho: 0.00571, D: 0.0508, T: 1113, Tw: 300 };
+const view = { mode: 0, cut: true, shock: true, mol: true, labels: true, spin: false, field: 'ttr', molScale: 0.02, heat: 0.25 };
+let sol = null;
+const MODES = [
+  { t: '전체 보기', s: '캡슐, 충격파, 단면을 한눈에', pos: [-3.6, 1.7, 8.8], tgt: [0.55, 0, 0], cut: true, shock: true, mol: true, field: 'ttr', ms: 0.017, heat: 0.25 },
+  { t: '충격파', s: '캡슐 앞을 감싸는 활 모양 충격파면', pos: [-6.6, 2.3, 6.4], tgt: [0.55, 0, 0], cut: false, shock: true, mol: false, field: 'ttr', ms: 0.02, heat: 0.2 },
+  { t: '두 온도의 비평형', s: '진동 온도가 뒤늦게 따라온다. 밀도를 낮추면 차이가 더 넓게 보인다', pos: [-0.02, 0, 2.0], tgt: [0.0, 0, 0], cut: true, shock: true, mol: false, field: 'split', ms: 0.02, heat: 0.2 },
+  { t: '화학 반응', s: '정체점 앞에서 분자가 원자로 쪼개진다', pos: [-0.3, 0.02, 1.7], tgt: [-0.02, 0, 0], cut: true, shock: true, mol: true, field: 'xo', ms: 0.0085, heat: 0.2 },
+  { t: '표면 가열', s: '열 차폐면이 받는 열유속 분포', pos: [-5.8, 1.6, 3.8], tgt: [0.45, 0, 0], cut: false, shock: false, mol: false, field: 'ttr', ms: 0.02, heat: 1.15 },
+];
+const camTo = { pos: new THREE.Vector3(), tgt: new THREE.Vector3(), on: false };
+function setMode(i, instant) {
+  const m = MODES[i]; view.mode = i;
+  Object.assign(view, { cut: m.cut, shock: m.shock, mol: m.mol, field: m.field, molScale: m.ms, heat: m.heat });
+  camTo.pos.fromArray(m.pos); camTo.tgt.fromArray(m.tgt); camTo.on = !instant;
+  if (instant) { camera.position.copy(camTo.pos); controls.target.copy(camTo.tgt); }
+  document.querySelectorAll('#modes .mode').forEach((b, k) => b.classList.toggle('on', k === i));
+  rebuildShockMesh(); drawField(); syncChips();
+}
+controls.addEventListener('start', () => (camTo.on = false));
+$('modes').innerHTML = MODES.map((m, i) => `<button class="mode" data-i="${i}"><span class="n">0${i + 1}</span><span class="t">${m.t}</span><span class="dot"></span><span class="s">${m.s}</span></button>`).join('');
+document.querySelectorAll('#modes .mode').forEach((b) => b.addEventListener('click', () => setMode(+b.dataset.i)));
+const DISP = [['cut', '단면 절개', 'X'], ['shock', '충격파면', 'S'], ['mol', '분자', 'M'], ['labels', '라벨', 'L'], ['spin', '회전', 'T']];
+$('disp').innerHTML = DISP.map(([k, n, key]) => `<div class="chip" data-k="${k}">${n}<kbd>${key}</kbd></div>`).join('');
+$('fields').innerHTML = [['ttr', '병진-회전 온도'], ['tv', '진동 온도'], ['split', '두 온도 비교'], ['xo', '산소 원자'], ['xn', '질소 원자']].map(([k, n]) => `<div class="chip" data-f="${k}">${n}</div>`).join('');
+function syncChips() {
+  document.querySelectorAll('#disp .chip').forEach((c) => c.classList.toggle('on', !!view[c.dataset.k]));
+  document.querySelectorAll('#fields .chip').forEach((c) => c.classList.toggle('on', c.dataset.f === view.field));
+  controls.autoRotate = view.spin;
+}
+function toggle(k) { view[k] = !view[k]; if (k === 'cut') rebuildShockMesh(); syncChips(); }
+document.querySelectorAll('#disp .chip').forEach((c) => c.addEventListener('click', () => toggle(c.dataset.k)));
+document.querySelectorAll('#fields .chip').forEach((c) => c.addEventListener('click', () => { view.field = c.dataset.f; view.cut = true; rebuildShockMesh(); drawField(); syncChips(); }));
+window.addEventListener('keydown', (e) => {
+  if (e.target.tagName === 'INPUT') return;
+  const k = { KeyX: 'cut', KeyS: 'shock', KeyM: 'mol', KeyL: 'labels', KeyT: 'spin' }[e.code];
+  if (k) toggle(k); else if (e.code >= 'Digit1' && e.code <= 'Digit5') setMode(+e.code.slice(5) - 1);
+});
+
+// ---- conditions ----------------------------------------------------------
+let solveMs = 0, solveTimer = 0;
+// slow (stiff) conditions are solved after the slider settles instead of on every tick
+function recomputeSoon() { updateCondText(); clearTimeout(solveTimer); solveTimer = setTimeout(recompute, solveMs > 60 ? 140 : 0); }
+function recompute() {
+  const t0 = performance.now();
+  sol = solveLine({ rho: cond.rho, T: cond.T, u: cond.u, Tw: cond.Tw, Reff: 0.9 * cond.D / 2, Rn: cond.D / 4 });
+  const r = sol.rec, n = r.s.length;
+  DV = sol.delta / (cond.D / 2);
+  // resample on a uniform s/delta grid
+  let q = 0; const xm = (j) => { let a = 0; for (let i = 0; i < 5; i++) a += r.Y[i][j] / MW[i]; return a; };
+  for (let k = 0; k < NT; k++) {
+    const s = Math.min(k / (NT - 1), 0.985) * sol.delta; while (q < n - 2 && r.s[q + 1] < s) q++;
+    const f = clamp((s - r.s[q]) / Math.max(1e-30, r.s[q + 1] - r.s[q]), 0, 1), L = (A) => A[q] + (A[q + 1] - A[q]) * f;
+    tT[k] = L(r.T); tTv[k] = L(r.Tv);
+    const ma = xm(q), mb = xm(q + 1);
+    for (let i = 0; i < 5; i++) tX[i][k] = lerp(r.Y[i][q] / MW[i] / ma, r.Y[i][q + 1] / MW[i] / mb, f);
+    tDO[k] = 1 - L(r.Y[1]) / 0.233; tDN[k] = 1 - L(r.Y[0]) / 0.767;
+  }
+  solveMs = performance.now() - t0;
+  buildShock(); rebuildShockMesh(); drawField(); updateReadouts(); drawCharts();
+}
+function updateReadouts() {
+  const r = sol.rec, L = r.s.length - 1, mm = sol.delta * 1000;
+  $('r-t2').textContent = fmt(Math.round(sol.T2 / 10) * 10); $('r-tv0').textContent = fmt(cond.T) + ' K';
+  $('r-mach').textContent = sol.M1.toFixed(1); $('r-h0').textContent = (sol.h0 / 1e6).toFixed(1) + ' MJ/kg';
+  $('r-delta').textContent = mm >= 10 ? mm.toFixed(1) + ' mm' : mm.toFixed(2) + ' mm';
+  $('r-tend').textContent = fmt(Math.round(r.T[L] / 10) * 10) + ' K'; $('r-tvmax').textContent = fmt(Math.round(Math.max(...r.Tv) / 10) * 10) + ' K';
+  $('r-rr').textContent = (r.rho[L] / cond.rho).toFixed(1);
+  const dO = clamp(tDO[NT - 1], 0, 1), dN = clamp(tDN[NT - 1], 0, 1);
+  $('r-do').textContent = Math.round(dO * 100) + '%'; $('b-do').style.width = dO * 100 + '%';
+  $('r-dn').textContent = Math.round(dN * 100) + '%'; $('b-dn').style.width = dN * 100 + '%';
+  let ke = -1; for (let k = 2; k < NT; k++) if (Math.abs(tT[k] - tTv[k]) < 0.03 * tT[k]) { ke = k; break; }
+  $('r-eq').textContent = ke < 0 ? '만나지 않음' : 'Δ의 ' + Math.round(ke / (NT - 1) * 100) + '%';
+  $('r-ps').textContent = (sol.pstag / 1000).toFixed(1) + ' kPa'; $('r-q').textContent = fmt(Math.round(sol.qstag / 1e4)) + ' W/cm²';
+  $('flow-v').textContent = fmt(cond.u) + ' m/s · 마하 ' + sol.M1.toFixed(1);
+  $('probe-sub').textContent = `충격파(0)에서 벽(1)까지 · Δ = ${mm >= 10 ? mm.toFixed(1) : mm.toFixed(2)} mm`;
+  updateCondText();
+}
+function updateCondText() {
+  $('v-u').textContent = fmt(cond.u) + ' m/s'; $('v-rho').textContent = cond.rho.toExponential(2).replace('e-', '×10⁻').replace(/⁻(\d)/, (_, d) => '⁻' + '⁰¹²³⁴⁵⁶⁷⁸⁹'[d]) + ' kg/m³';
+  $('v-d').textContent = cond.D >= 1 ? cond.D.toFixed(2) + ' m' : (cond.D * 100).toFixed(1) + ' cm';
+  const paper = cond.u === 5162 && Math.abs(cond.rho - 0.00571) < 1e-6;
+  $('cond-name').textContent = paper ? (Math.abs(cond.D - 0.0508) < 1e-4 ? '논문 6.4절' : '논문 유동 · 크기 변경') : '사용자 설정';
+}
+function syncSliders() { $('s-u').value = cond.u; $('s-rho').value = Math.log10(cond.rho); $('s-d').value = Math.log10(cond.D); }
+$('s-u').addEventListener('input', (e) => { cond.u = +e.target.value; recomputeSoon(); });
+$('s-rho').addEventListener('input', (e) => { cond.rho = Math.pow(10, +e.target.value); recomputeSoon(); });
+$('s-d').addEventListener('input', (e) => { cond.D = Math.pow(10, +e.target.value); recomputeSoon(); });
+$('pre-paper').addEventListener('click', () => { Object.assign(cond, { u: 5162, rho: 0.00571, D: 0.0508 }); syncSliders(); recompute(); });
+$('pre-flight').addEventListener('click', () => { Object.assign(cond, { u: 5162, rho: 0.00571, D: 2.65 }); syncSliders(); recompute(); });
+
+/* =====================================================================
+   Charts (stagnation line)
+   ===================================================================== */
+const tip = $('tip');
+const SER_T = [{ n: '병진-회전 온도', c: '#d95926' }, { n: '진동 온도', c: '#3987e5' }];
+const SER_X = [{ n: 'N₂', c: '#3987e5' }, { n: 'O₂', c: '#d95926' }, { n: 'NO', c: '#199e70' }, { n: 'N', c: '#c98500' }, { n: 'O', c: '#d55181' }];
+function Chart(el, title, ser, fmtY) {
+  el.innerHTML = `<div class="ct"><b>${title}</b><span>${ser.map((s) => `<i style="background:${s.c}"></i>${s.n}`).join('')}</span></div><svg role="img" aria-label="${title}"></svg>`;
+  const svg = el.querySelector('svg'); let data = null, ymax = 1, hover = null, geo = null;
+  function draw(d, ym) {
+    if (d) { data = d; ymax = ym; }
+    const w = svg.clientWidth, h = svg.clientHeight; if (!data || w < 60 || h < 40) return;
+    svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
+    const L = 44, R = 30, T = 8, B = 18, X = (v) => L + v * (w - L - R), Y = (v) => T + (1 - v / ymax) * (h - T - B);
+    let s = `<rect x="${X(0.985)}" y="${T}" width="${X(1) - X(0.985)}" height="${h - T - B}" fill="rgba(255,255,255,.1)"/>`;
+    const step = ymax > 1 ? Math.pow(10, Math.floor(Math.log10(ymax))) * (ymax / Math.pow(10, Math.floor(Math.log10(ymax))) > 5 ? 2 : ymax / Math.pow(10, Math.floor(Math.log10(ymax))) > 2 ? 1 : 0.5) : 0.2;
+    for (let v = 0; v <= ymax * 1.0001; v += step) s += `<line x1="${L}" x2="${w - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="rgba(255,255,255,.07)"/><text x="${L - 5}" y="${Y(v) + 3}" fill="#7f8699" font-size="9" text-anchor="end">${fmtY(v)}</text>`;
+    [0, 0.25, 0.5, 0.75, 1].forEach((v) => (s += `<text x="${X(v)}" y="${h - 5}" fill="#7f8699" font-size="9" text-anchor="${v === 0 ? 'start' : v === 1 ? 'end' : 'middle'}">${v === 0 ? '충격파' : v === 1 ? '벽' : v}</text>`));
+    s += `<line x1="${L}" x2="${w - R}" y1="${h - B}" y2="${h - B}" stroke="rgba(255,255,255,.18)"/>`;
+    const ends = [];
+    data.forEach((A, i) => {
+      let p = ''; const n = Math.round(0.985 * (NT - 1));
+      for (let k = 0; k <= n; k += 1) p += X(k / (NT - 1)).toFixed(1) + ',' + Y(Math.min(A[k], ymax)).toFixed(1) + ' ';
+      s += `<polyline points="${p}" fill="none" stroke="${ser[i].c}" stroke-width="2" stroke-linejoin="round"/>`;
+      ends.push({ i, y: Y(Math.min(A[n], ymax)) });
+    });
+    if (ser.length > 2) { // direct labels at the line ends, nudged apart
+      ends.sort((a, b) => a.y - b.y); for (let k = 1; k < ends.length; k++) if (ends[k].y - ends[k - 1].y < 10) ends[k].y = ends[k - 1].y + 10;
+      ends.forEach((e) => (s += `<text x="${w - R + 4}" y="${e.y + 3}" fill="#c7cbd6" font-size="9" style="font-family:var(--sans)">${ser[e.i].n}</text>`));
+    }
+    if (hover != null) {
+      s += `<line x1="${X(hover)}" x2="${X(hover)}" y1="${T}" y2="${h - B}" stroke="rgba(255,255,255,.35)"/>`;
+      const k = Math.round(hover * (NT - 1));
+      data.forEach((A, i) => (s += `<circle cx="${X(hover)}" cy="${Y(Math.min(A[k], ymax))}" r="4" fill="${ser[i].c}" stroke="#0d1016" stroke-width="2"/>`));
+    }
+    svg.innerHTML = s; geo = { L, R, w };
+  }
+  svg.addEventListener('mousemove', (e) => {
+    if (!geo) return; const bb = svg.getBoundingClientRect(), px = (e.clientX - bb.left) * (geo.w / bb.width);
+    hover = clamp((px - geo.L) / (geo.w - geo.L - geo.R), 0, 0.985); setProbe(hover);
+    const k = Math.round(hover * (NT - 1)), mm = hover * sol.delta * 1000;
+    tip.innerHTML = `<h6>충격파에서 ${mm >= 10 ? mm.toFixed(1) : mm.toFixed(3)} mm (Δ의 ${Math.round(hover * 100)}%)</h6>` + data.map((A, i) => `<div><i style="background:${ser[i].c}"></i>${ser[i].n}<b>${fmtY(A[k], true)}</b></div>`).join('');
+    tip.style.display = 'block'; tip.style.left = Math.min(innerWidth - tip.offsetWidth - 8, e.clientX + 14) + 'px'; tip.style.top = Math.max(8, e.clientY - tip.offsetHeight - 10) + 'px';
+  });
+  svg.addEventListener('mouseleave', () => { hover = null; tip.style.display = 'none'; setProbe(null); });
+  return { draw, setHover(v) { hover = v; draw(); } };
+}
+const chT = Chart($('ch-t'), '온도', SER_T, (v, full) => (full ? fmt(Math.round(v)) + ' K' : v >= 1000 ? v / 1000 + 'k' : '' + v));
+const chX = Chart($('ch-x'), '화학종 몰분율', SER_X, (v, full) => (full ? v.toFixed(3) : v.toFixed(1)));
+function setProbe(v) { probe.visible = v != null; if (v != null) probe.position.set(-DV * (1 - v), 0, 0.03); chT.setHover(v); chX.setHover(v); }
+function drawCharts() { chT.draw([tT, tTv], Math.ceil(sol.T2 / 2000) * 2000); chX.draw(tX, 0.8); }
+
+/* =====================================================================
+   Labels with leader lines
+   ===================================================================== */
+const LABELS = [
+  { name: '충격파', val: () => fmt(Math.round(sol.T2 / 10) * 10) + ' K 로 급상승', at: () => [xs(1.3), 1.3, 0], dx: -150, dy: -46, right: true },
+  { name: '충격층', val: () => '두께 ' + (sol.delta * 1000 >= 10 ? (sol.delta * 1000).toFixed(1) : (sol.delta * 1000).toFixed(2)) + ' mm', at: () => [(xs(0.55) + xb(0.55)) / 2, -0.55, 0], dx: -170, dy: 30, right: true },
+  { name: '정체점', val: () => fmt(Math.round(sol.qstag / 1e4)) + ' W/cm²', at: () => [0, 0, 0], dx: -180, dy: -12, right: true },
+  { name: '어깨', val: () => '유동이 팽창하며 식는다', at: () => [XC, 1, 0], dx: 40, dy: -54, right: false },
+];
+const lblEls = LABELS.map((l) => { const d = document.createElement('div'); d.className = 'lbl' + (l.right ? ' right' : ''); d.innerHTML = `${l.name}<b></b>`; $('labels').appendChild(d); return d; });
+const leaders = $('leaders'); leaders.innerHTML = LABELS.map(() => '<path fill="none" stroke="rgba(240,180,90,.6)" stroke-width="1"/><circle r="2.5" fill="#f0b45a"/>').join('');
+const v3 = new THREE.Vector3();
+function updateLabels() {
+  const W = innerWidth, H = innerHeight;
+  LABELS.forEach((l, i) => {
+    const el = lblEls[i], path = leaders.children[i * 2], dot = leaders.children[i * 2 + 1];
+    v3.fromArray(l.at()).project(camera);
+    const ax = (v3.x * 0.5 + 0.5) * W, ay = (-v3.y * 0.5 + 0.5) * H;
+    const ok = view.labels && v3.z < 1 && ax > 270 && ax < W - 270 && ay > 30 && ay < H - 230 && !(i < 2 && !view.shock);
+    el.style.opacity = ok ? 1 : 0; path.style.opacity = dot.style.opacity = ok ? 1 : 0;
+    if (!ok) return;
+    el.lastChild.textContent = l.val();
+    const bw = el.offsetWidth, bh = el.offsetHeight, lx = clamp(ax + l.dx - (l.right ? bw : 0), 272, W - 272 - bw), ly = clamp(ay + l.dy - bh / 2, 44, H - 232 - bh);
+    el.style.transform = `translate(${lx}px,${ly}px)`;
+    const ex = l.right ? lx + bw : lx, ey = ly + bh / 2;
+    path.setAttribute('d', `M${ax},${ay} L${ex + (l.right ? 14 : -14)},${ey} L${ex},${ey}`); dot.setAttribute('cx', ax); dot.setAttribute('cy', ay);
+  });
+}
+
+/* =====================================================================
+   Loop
+   ===================================================================== */
+function resize() {
+  const W = innerWidth, H = innerHeight;
+  renderer.setSize(W, H); composer.setSize(W, H); camera.aspect = W / H;
+  if (W > 760) camera.setViewOffset(W, H, 0, 104, W, H); else camera.clearViewOffset(); // keep the model clear of the bottom panel
+  camera.updateProjectionMatrix(); drawCharts();
+}
+window.addEventListener('resize', resize);
+const clock = new THREE.Clock();
+function frame() {
+  const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
+  if (camTo.on) {
+    const k = 1 - Math.exp(-3.2 * dt); camera.position.lerp(camTo.pos, k); controls.target.lerp(camTo.tgt, k);
+    if (camera.position.distanceTo(camTo.pos) < 0.01) camTo.on = false;
+  }
+  controls.update();
+  shock.visible = edge.visible = view.shock; plane.visible = view.cut; edge.visible = view.shock && view.cut;
+  shockMat.uniforms.uOp.value = lerp(shockMat.uniforms.uOp.value, view.cut ? 1.0 : 1.25, 0.1);
+  bodyMat.emissiveIntensity = lerp(bodyMat.emissiveIntensity, view.heat, 1 - Math.exp(-4 * dt));
+  stepMolecules(dt, t);
+  composer.render();
+  updateLabels();
+  requestAnimationFrame(frame);
+}
+syncSliders(); buildShock();
+sol = solveLine({ rho: cond.rho, T: cond.T, u: cond.u, Tw: cond.Tw, Reff: 0.9 * cond.D / 2, Rn: cond.D / 4 });
+recompute(); setMode(0, true); resize();
+requestAnimationFrame(frame);
+</script>
+<script>if (/\/pm(\/|$)/.test(new URL(document.referrer || location.href).pathname)) document.getElementById('lab-back').href = '/pm/lab';</script>
+</body>
+</html>
