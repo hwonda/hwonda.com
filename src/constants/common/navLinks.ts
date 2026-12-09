@@ -27,4 +27,9 @@ export const getNavLinks = (basePath: '/fe' | '/pm'): NavLink[] => [
     hoverClass: 'bg-gray3/10 hover:bg-gray3/20',
     isHighlighted: true,
   },
+  {
+    href: `${basePath}/lab`,
+    label: '공방',
+    hoverClass: 'hover:bg-accent-4/30',
+  },
 ];
