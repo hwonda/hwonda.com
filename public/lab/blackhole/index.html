@@ -52,8 +52,9 @@
     #ray canvas { width: 150px; height: 150px; margin: 0 auto; }
   }
   /* 공방 목록으로 돌아가는 링크 (hwonda.com 에 올리면서 추가) */
-  #lab-back { display: block; width: fit-content; margin-top: 8px; font-size: 11px; font-weight: 600; line-height: 1; letter-spacing: .06em; color: inherit; opacity: .6; text-decoration: none; pointer-events: auto; cursor: pointer; }
+  #lab-back { display: flex; align-items: center; gap: 5px; width: fit-content; margin-top: 8px; font-size: 11px; font-weight: 600; line-height: 1; letter-spacing: .06em; color: inherit; opacity: .6; text-decoration: none; pointer-events: auto; cursor: pointer; }
   #lab-back:hover { opacity: 1; }
+  #lab-back svg { flex: none; display: block; }
 </style>
 </head>
 <body>
@@ -62,7 +63,7 @@
 <div id="title">
   <h1>BLACK HOLE</h1>
   <p>회전하지 않는 블랙홀과 그 둘레의 가스 원반. 화면의 점마다 빛이 지나온 길을 거꾸로 따라가 그립니다.</p>
-  <a id="lab-back" href="/fe/lab">← 공방</a>
+  <a id="lab-back" href="/fe/lab" aria-label="공방으로 돌아가기"><svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 8H2.5M7 3.5 2.5 8 7 12.5"/></svg><span>공방</span></a>
 </div>
 
 <details id="note">

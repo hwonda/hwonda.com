@@ -10,7 +10,7 @@
   * { box-sizing: border-box; }
   html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); overflow: hidden;
     font-family: Pretendard, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
-  canvas#c { position: fixed; inset: 0; display: block; touch-action: none; cursor: grab; }
+  canvas#c { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
   #dip { position: fixed; inset: 0; background: #fff; opacity: 0; pointer-events: none; }
   #brand { position: fixed; left: 30px; top: 26px; font-size: 14px; font-weight: 700; letter-spacing: -.01em; pointer-events: none; }
   #brand span { display: block; margin-top: 4px; font-size: 12px; font-weight: 400; color: var(--dim); }
@@ -39,8 +39,10 @@
     #brand { left: 16px; top: 16px; } #brand span { display: none; }
   }
   /* 공방 목록으로 돌아가는 링크 (hwonda.com 에 올리면서 추가) */
-  #lab-back { display: block; width: fit-content; margin-top: 8px; font-size: 11px; font-weight: 600; line-height: 1; letter-spacing: .06em; color: inherit; opacity: .6; text-decoration: none; pointer-events: auto; cursor: pointer; }
+  #lab-back { display: flex; align-items: center; gap: 5px; width: fit-content; margin-top: 8px; font-size: 11px; font-weight: 600; line-height: 1; letter-spacing: .06em; color: inherit; opacity: .6; text-decoration: none; pointer-events: auto; cursor: pointer; }
   #lab-back:hover { opacity: 1; }
+  #lab-back svg { flex: none; display: block; }
+  #brand #lab-back span { display: inline; margin: 0; font: inherit; color: inherit; }
 </style>
 <script type="importmap">
 { "imports": {
@@ -52,7 +54,7 @@
 <body>
 <canvas id="c"></canvas>
 <div id="dip"></div>
-<div id="brand">반도체 8대 공정<span>모래에서 온 실리콘이 칩이 되기까지</span><a id="lab-back" href="/fe/lab">← 공방</a></div>
+<div id="brand">반도체 8대 공정<span>모래에서 온 실리콘이 칩이 되기까지</span><a id="lab-back" href="/fe/lab" aria-label="공방으로 돌아가기"><svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 8H2.5M7 3.5 2.5 8 7 12.5"/></svg><span>공방</span></a></div>
 <div id="labs"></div>
 <div id="sub"><b><i id="sn"></i><span id="st"></span></b><p id="sp"></p></div>
 <div id="bar">

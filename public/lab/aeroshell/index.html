@@ -108,8 +108,29 @@
   @media (max-width: 1100px) { #right { display: none; } #probe { right: 14px; } }
   @media (max-width: 760px) { #probe { display: none; } #left { width: 210px; } #flow { display: none; } }
   /* 공방 목록으로 돌아가는 링크 (hwonda.com 에 올리면서 추가) */
-  #lab-back { display: block; width: fit-content; margin-top: 8px; font-size: 11px; font-weight: 600; line-height: 1; letter-spacing: .06em; color: inherit; opacity: .6; text-decoration: none; pointer-events: auto; cursor: pointer; }
+  #lab-back { display: flex; align-items: center; gap: 5px; width: fit-content; margin-top: 8px; font-size: 11px; font-weight: 600; line-height: 1; letter-spacing: .06em; color: inherit; opacity: .6; text-decoration: none; pointer-events: auto; cursor: pointer; }
   #lab-back:hover { opacity: 1; }
+  #lab-back svg { flex: none; display: block; }
+  /* 모바일 대응 (hwonda.com 공방): 좁은 화면에서는 제목 줄만 남기고 패널을 '메뉴' 버튼으로 접는다 */
+  #m-menu { display: none; }
+  :root { --m-bottom: 0px; }
+  @media (max-width: 760px) {
+    #left { left: max(8px, env(safe-area-inset-left)); right: max(8px, env(safe-area-inset-right)); top: max(8px, env(safe-area-inset-top)); bottom: auto; width: auto; gap: 6px; max-height: none; overflow: visible; z-index: 6; }
+    #left > * { flex-shrink: 0; }
+    #title { display: flex; align-items: center; gap: 8px; padding: 4px 4px 4px 6px; background: var(--panel); border: 1px solid var(--line); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+    #title h1 { flex: 1; min-width: 0; font-size: 14px; letter-spacing: .1em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    #title p { display: none; }
+    #lab-back { order: -1; margin: 0; padding: 0; width: 36px; height: 36px; justify-content: center; opacity: .85; }
+    #lab-back span { display: none; }
+    #lab-back svg { width: 17px; height: 17px; }
+    #m-menu { display: block; flex: none; height: 36px; padding: 0 14px; font: 700 12px/1 var(--sans); letter-spacing: .04em; color: inherit; background: rgba(255, 255, 255, .06); border: 1px solid var(--line); border-radius: 0; cursor: pointer; }
+    body.m-open #m-menu { background: rgba(255, 255, 255, .16); }
+    body:not(.m-open) #left > :not(#title) { display: none !important; }
+    body.m-open #left { max-height: calc(100dvh - var(--m-bottom, 104px) - 16px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
+    body.m-open #assy, body.m-open #display, body.m-open #layers, body.m-open #keys { display: block; }
+    #left #right { display: flex; position: static; width: auto; max-height: none; overflow: visible; }
+    #timeline, #timebar { left: max(8px, env(safe-area-inset-left)); right: max(8px, env(safe-area-inset-right)); bottom: max(8px, env(safe-area-inset-bottom)); }
+  }
 </style>
 <script type="importmap">
 { "imports": {
@@ -125,7 +146,7 @@
 <div id="flow">자유류 <b>→</b> <span id="flow-v">5,162 m/s</span></div>
 
 <div id="left">
-  <div id="title" class="panel box"><h1>AEROSHELL <i>70°</i></h1><p>Non-equilibrium shock layer<br>field simulator</p><a id="lab-back" href="/fe/lab">← 공방</a></div>
+  <div id="title" class="panel box"><h1>AEROSHELL <i>70°</i></h1><p>Non-equilibrium shock layer<br>field simulator</p><a id="lab-back" href="/fe/lab" aria-label="공방으로 돌아가기"><svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 8H2.5M7 3.5 2.5 8 7 12.5"/></svg><span>공방</span></a></div>
   <div class="panel modes" id="modes"></div>
   <div class="panel box"><div class="ph">표시</div><div class="chips disp" id="disp"></div></div>
   <div class="panel box">
@@ -524,6 +545,7 @@ function setMode(i, instant) {
   const m = MODES[i]; view.mode = i;
   Object.assign(view, { cut: m.cut, shock: m.shock, mol: m.mol, field: m.field, molScale: m.ms, heat: m.heat });
   camTo.pos.fromArray(m.pos); camTo.tgt.fromArray(m.tgt); camTo.on = !instant;
+  camTo.pos.sub(camTo.tgt).multiplyScalar(Math.max(1, 0.85 / (innerWidth / innerHeight))).add(camTo.tgt); // 모바일 대응: 세로로 긴 화면에서는 더 물러난다
   if (instant) { camera.position.copy(camTo.pos); controls.target.copy(camTo.tgt); }
   document.querySelectorAll('#modes .mode').forEach((b, k) => b.classList.toggle('on', k === i));
   rebuildShockMesh(); drawField(); syncChips();
@@ -713,5 +735,20 @@ recompute(); setMode(0, true); resize();
 requestAnimationFrame(frame);
 </script>
 <script>if (/\/pm(\/|$)/.test(new URL(document.referrer || location.href).pathname)) document.getElementById('lab-back').href = '/pm/lab';</script>
+<script>
+// 모바일 대응 (hwonda.com 공방): 메뉴 접기 버튼. 좁은 화면에서는 오른쪽 계기 패널도 같은 서랍 안으로 옮긴다.
+(() => {
+  const mq = matchMedia('(max-width: 760px)');
+  const title = document.getElementById('title'), left = document.getElementById('left'), right = document.getElementById('right');
+  const btn = document.createElement('button');
+  btn.id = 'm-menu'; btn.type = 'button'; btn.textContent = '메뉴'; btn.setAttribute('aria-expanded', 'false'); btn.setAttribute('aria-controls', 'left');
+  title.appendChild(btn);
+  const set = (open) => { document.body.classList.toggle('m-open', open); btn.textContent = open ? '닫기' : '메뉴'; btn.setAttribute('aria-expanded', String(open)); };
+  btn.addEventListener('click', (e) => { e.stopPropagation(); set(!document.body.classList.contains('m-open')); });
+  const place = () => { if (mq.matches) { if (right) left.appendChild(right); } else { if (right) left.after(right); set(false); } };
+  mq.addEventListener('change', place); place();
+  document.querySelector('canvas').addEventListener('pointerdown', () => { if (mq.matches) set(false); });
+})();
+</script>
 </body>
 </html>

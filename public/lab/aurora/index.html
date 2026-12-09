@@ -10,7 +10,7 @@
   * { box-sizing: border-box; }
   html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); overflow: hidden;
     font-family: Pretendard, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
-  canvas#c { position: fixed; inset: 0; display: block; }
+  canvas#c { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
   .mono { font-family: ui-monospace, "JetBrains Mono", Menlo, Consolas, monospace; font-variant-numeric: tabular-nums; }
 
   #head { position: fixed; left: 26px; top: 22px; max-width: 330px; pointer-events: none; }
@@ -52,8 +52,9 @@
     #stat { flex-wrap: wrap; gap: 4px 16px; } #head p { display: none; }
   }
   /* 공방 목록으로 돌아가는 링크 (hwonda.com 에 올리면서 추가) */
-  #lab-back { display: block; width: fit-content; margin-top: 8px; font-size: 11px; font-weight: 600; line-height: 1; letter-spacing: .06em; color: inherit; opacity: .6; text-decoration: none; pointer-events: auto; cursor: pointer; }
+  #lab-back { display: flex; align-items: center; gap: 5px; width: fit-content; margin-top: 8px; font-size: 11px; font-weight: 600; line-height: 1; letter-spacing: .06em; color: inherit; opacity: .6; text-decoration: none; pointer-events: auto; cursor: pointer; }
   #lab-back:hover { opacity: 1; }
+  #lab-back svg { flex: none; display: block; }
 </style>
 <script type="importmap">
 { "imports": {
@@ -68,7 +69,7 @@
 <div id="head">
   <h1>지구 자기권과 오로라</h1>
   <p id="cap"></p>
-  <a id="lab-back" href="/fe/lab">← 공방</a>
+  <a id="lab-back" href="/fe/lab" aria-label="공방으로 돌아가기"><svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 8H2.5M7 3.5 2.5 8 7 12.5"/></svg><span>공방</span></a>
 </div>
 <button id="home">전체 보기</button>
 <div id="tags"></div>
@@ -402,7 +403,8 @@ function updateTags() {
     t.b.style.display = vis ? '' : 'none';
     if (!vis) continue;
     t.sx = (tmp.x + 1) / 2 * W + 14; t.sy = (1 - tmp.y) / 2 * H;
-    for (const o of tags) { if (o === t) break; if (o.b.style.display !== 'none' && Math.abs(o.sx - t.sx) < 110 && Math.abs(o.sy - t.sy) < 22) t.sy = o.sy + 22; }
+    t.sx = Math.max(4, Math.min(t.sx, W - t.b.offsetWidth - 6));                         // 모바일 대응: 이름표가 화면 밖으로 나가지 않게 한다
+    for (const o of tags) { if (o === t) break; if (o.b.style.display !== 'none' && Math.abs(o.sx - t.sx) < 110 && Math.abs(o.sy - t.sy) < 28) t.sy = o.sy + 28; }
     t.b.style.transform = `translate(${t.sx.toFixed(1)}px, ${t.sy.toFixed(1)}px) translate(0, -50%)`;
   }
 }

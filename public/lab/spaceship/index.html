@@ -97,6 +97,11 @@
 
   #loader { position: fixed; inset: 0; z-index: 10; display: grid; place-items: center; background: radial-gradient(120% 90% at 50% 38%, #171b25 0%, #0b0d12 58%, #07080b 100%); transition: opacity .7s, visibility 0s .8s; }
   #loader.done { opacity: 0; visibility: hidden; pointer-events: none; }
+  /* 로딩 화면에서도 공방 목록으로 돌아가는 링크 (hwonda.com 공방) */
+  #loader-back { position: absolute; top: max(16px, env(safe-area-inset-top)); left: max(16px, env(safe-area-inset-left)); display: flex; align-items: center; gap: 6px; padding: 8px 10px; font: 600 12px/1 var(--sans); letter-spacing: .06em; color: inherit; opacity: .6; text-decoration: none; z-index: 1; }
+  #loader-back:hover, #loader-back:focus-visible { opacity: 1; }
+  #loader #loader-back svg { flex: none; display: block; width: 14px; height: 14px; filter: none; animation: none; }
+  #loader #loader-back svg path { stroke: currentColor; stroke-width: 1.6; fill: none; }
   #loader .in { display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 0 24px; text-align: center; }
   #loader svg { width: 74px; filter: drop-shadow(0 10px 26px rgba(95, 211, 255, .25)); }
   #loader h2 { margin: 0; font: 800 22px var(--sans); letter-spacing: .3em; }
@@ -124,8 +129,28 @@
     #track .mk { display: none; }
   }
   /* 공방 목록으로 돌아가는 링크 (hwonda.com 에 올리면서 추가) */
-  #lab-back { display: block; width: fit-content; margin-top: 8px; font-size: 11px; font-weight: 600; line-height: 1; letter-spacing: .06em; color: inherit; opacity: .6; text-decoration: none; pointer-events: auto; cursor: pointer; }
+  #lab-back { display: flex; align-items: center; gap: 5px; width: fit-content; margin-top: 8px; font-size: 11px; font-weight: 600; line-height: 1; letter-spacing: .06em; color: inherit; opacity: .6; text-decoration: none; pointer-events: auto; cursor: pointer; }
   #lab-back:hover { opacity: 1; }
+  #lab-back svg { flex: none; display: block; }
+  /* 모바일 대응 (hwonda.com 공방): 좁은 화면에서는 제목 줄만 남기고 패널을 '메뉴' 버튼으로 접는다 */
+  #m-menu { display: none; }
+  @media (max-width: 760px) {
+    #left { left: max(8px, env(safe-area-inset-left)); right: max(8px, env(safe-area-inset-right)); top: max(8px, env(safe-area-inset-top)); bottom: auto; width: auto; gap: 6px; max-height: none; overflow: visible; z-index: 6; }
+    #left > * { flex-shrink: 0; }
+    #title { display: flex; align-items: center; gap: 8px; padding: 4px 4px 4px 6px; background: var(--panel); border: 1px solid var(--line); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+    #title h1 { flex: 1; min-width: 0; font-size: 14px; letter-spacing: .1em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    #title p { display: none; }
+    #lab-back { order: -1; margin: 0; padding: 0; width: 36px; height: 36px; justify-content: center; opacity: .85; }
+    #lab-back span { display: none; }
+    #lab-back svg { width: 17px; height: 17px; }
+    #m-menu { display: block; flex: none; height: 36px; padding: 0 14px; font: 700 12px/1 var(--sans); letter-spacing: .04em; color: inherit; background: rgba(255, 255, 255, .06); border: 1px solid var(--line); border-radius: 0; cursor: pointer; }
+    body.m-open #m-menu { background: rgba(255, 255, 255, .16); }
+    body:not(.m-open) #left > :not(#title) { display: none !important; }
+    body.m-open #left { max-height: calc(100dvh - var(--m-bottom, 104px) - 16px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
+    body.m-open #assy, body.m-open #display, body.m-open #layers, body.m-open #keys { display: block; }
+    #left #right { display: flex; position: static; width: auto; max-height: none; overflow: visible; }
+    #timeline, #timebar { left: max(8px, env(safe-area-inset-left)); right: max(8px, env(safe-area-inset-right)); bottom: max(8px, env(safe-area-inset-bottom)); }
+  }
 </style>
 <script type="importmap">
 { "imports": {
@@ -141,7 +166,7 @@
 <div id="flash"></div>
 
 <div id="left">
-  <div id="title"><h1>KESTREL <i>SR-7</i></h1><p>Deep-range interceptor<br>field simulator</p><a id="lab-back" href="/fe/lab">← 공방</a></div>
+  <div id="title"><h1>KESTREL <i>SR-7</i></h1><p>Deep-range interceptor<br>field simulator</p><a id="lab-back" href="/fe/lab" aria-label="공방으로 돌아가기"><svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 8H2.5M7 3.5 2.5 8 7 12.5"/></svg><span>공방</span></a></div>
   <div class="panel modes" id="modes"></div>
   <div class="panel box" id="assy"><div class="ph">Assemblies <em id="assy-state">ALL</em></div><div class="chips" id="chips"></div></div>
   <div class="panel box" id="display"><div class="ph">Display</div><div class="disp" id="disp"></div></div>
@@ -182,6 +207,7 @@
 <div id="copy">Procedural model · Three.js r170</div>
 
 <div id="loader">
+  <a id="loader-back" href="/fe/lab" aria-label="공방으로 돌아가기"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 8H2.5M7 3.5 2.5 8 7 12.5"/></svg><span>공방</span></a>
   <div class="in">
     <svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 6 L92 78 L50 64 L8 78 Z" fill="none" stroke="#f0b45a" stroke-width="4" stroke-linejoin="round"/><path d="M50 30 L66 62 L50 56 L34 62 Z" fill="#5fd3ff"/></svg>
     <h2>KESTREL <i>SR-7</i></h2>
@@ -226,6 +252,10 @@ scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
 scene.environmentIntensity = 0.7;
 
 const camera = new THREE.PerspectiveCamera(30, innerWidth / innerHeight, 0.1, 400);
+// 모바일 대응 (hwonda.com 공방): 세로로 긴 화면에서는 시야각을 넓혀 가로 폭이 잘리지 않게 한다.
+const BASE_FOV = camera.fov;
+function fitFov() { const a = camera.aspect; camera.fov = a >= 1 ? BASE_FOV : Math.min(76, 2 * Math.atan(Math.tan(BASE_FOV * Math.PI / 360) / a) * 180 / Math.PI); camera.updateProjectionMatrix(); }
+fitFov();
 camera.position.set(12.5, 5.2, 13.5);
 const controls = new OrbitControls(camera, canvas);
 controls.enableDamping = true;
@@ -1005,7 +1035,7 @@ function frame() {
 }
 
 addEventListener('resize', () => {
-  camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+  camera.aspect = innerWidth / innerHeight; fitFov();
   renderer.setSize(innerWidth, innerHeight); composer.setSize(innerWidth, innerHeight);
   bloom.setSize(innerWidth, innerHeight);
 });
@@ -1022,6 +1052,21 @@ enter.disabled = false; enter.textContent = 'ENTER';
 enter.onclick = () => { $('loader').classList.add('done'); entered = true; play(); };
 window.__ready = true;
 </script>
-<script>if (/\/pm(\/|$)/.test(new URL(document.referrer || location.href).pathname)) document.getElementById('lab-back').href = '/pm/lab';</script>
+<script>if (/\/pm(\/|$)/.test(new URL(document.referrer || location.href).pathname)) document.querySelectorAll('#lab-back, #loader-back').forEach((a) => (a.href = '/pm/lab'));</script>
+<script>
+// 모바일 대응 (hwonda.com 공방): 메뉴 접기 버튼. 좁은 화면에서는 오른쪽 계기 패널도 같은 서랍 안으로 옮긴다.
+(() => {
+  const mq = matchMedia('(max-width: 760px)');
+  const title = document.getElementById('title'), left = document.getElementById('left'), right = document.getElementById('right');
+  const btn = document.createElement('button');
+  btn.id = 'm-menu'; btn.type = 'button'; btn.textContent = '메뉴'; btn.setAttribute('aria-expanded', 'false'); btn.setAttribute('aria-controls', 'left');
+  title.appendChild(btn);
+  const set = (open) => { document.body.classList.toggle('m-open', open); btn.textContent = open ? '닫기' : '메뉴'; btn.setAttribute('aria-expanded', String(open)); };
+  btn.addEventListener('click', (e) => { e.stopPropagation(); set(!document.body.classList.contains('m-open')); });
+  const place = () => { if (mq.matches) { if (right) left.appendChild(right); } else { if (right) left.after(right); set(false); } };
+  mq.addEventListener('change', place); place();
+  document.querySelector('canvas').addEventListener('pointerdown', () => { if (mq.matches) set(false); });
+})();
+</script>
 </body>
 </html>
