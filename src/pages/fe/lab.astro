@@ -1,0 +1,17 @@
+---
+import LabPage from '@/components/lab/LabPage.astro';
+import Layout from '@/layouts/Layout.astro';
+
+const title = '공방 | 주다훤 포트폴리오';
+const description =
+  '브라우저에서 바로 돌아가는 3D 데모를 모아 둔 주다훤의 공방입니다.';
+---
+
+<Layout
+  title={title}
+  description={description}
+  canonicalURL={new URL('/fe/lab', Astro.site).toString()}
+  basePath="/fe"
+>
+  <LabPage />
+</Layout>

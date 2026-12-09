@@ -1,0 +1,337 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>칩 속으로</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<style>
+  :root { --ink: #ece7df; --dim: #8d877d; --line: rgba(236,231,223,.2); --cu: #e39a5c; --bg: #08090b; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); overflow: hidden;
+    font-family: Pretendard, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+  canvas#c { position: fixed; inset: 0; display: block; touch-action: none; }
+  .mono { font-family: ui-monospace, "JetBrains Mono", Menlo, Consolas, monospace; font-variant-numeric: tabular-nums; }
+
+  /* 왼쪽 아래: 지금 보고 있는 것. 이 글과 오른쪽 눈금자가 UI의 전부다 */
+  #cap { position: fixed; left: 34px; bottom: 34px; max-width: 400px; pointer-events: none; }
+  #cap .w { font-size: 46px; font-weight: 300; letter-spacing: -.03em; line-height: 1; color: var(--cu); }
+  #cap .w small { font-size: 12px; letter-spacing: 0; color: var(--dim); margin-left: 10px; font-family: Pretendard, sans-serif; }
+  #cap h2 { margin: 16px 0 6px; font-size: 21px; font-weight: 700; letter-spacing: -.01em; }
+  #cap p { margin: 0; font-size: 13.5px; line-height: 1.65; color: #bdb7ad; min-height: 4.95em; }
+  #play { pointer-events: auto; margin-top: 12px; font: inherit; font-size: 12.5px; color: var(--dim); background: none; border: 0; padding: 4px 0; cursor: pointer; }
+  #play:hover { color: var(--ink); }
+  #brand { position: fixed; left: 34px; top: 28px; font-size: 12px; letter-spacing: .3em; font-weight: 600; color: var(--dim); pointer-events: none; }
+
+  /* 오른쪽: 로그 눈금자 */
+  #ruler { position: fixed; right: 30px; top: 50%; width: 190px; height: min(520px, 72vh); transform: translateY(-50%); cursor: ns-resize; user-select: none; touch-action: none; }
+  #ruler::before { content: ""; position: absolute; right: 54px; top: 0; bottom: 0; width: 1px; background: var(--line); }
+  .tick { position: absolute; right: 0; width: 54px; height: 0; }
+  .tick::before { content: ""; position: absolute; left: -4px; top: 0; width: 9px; height: 1px; background: var(--dim); }
+  .tick span { position: absolute; left: 12px; top: -7px; font-size: 10.5px; color: var(--dim); white-space: nowrap; }
+  .ref { position: absolute; right: 64px; transform: translateY(-50%); font: inherit; font-size: 12px; color: var(--dim); background: none; border: 0; padding: 3px 0;
+    cursor: pointer; white-space: nowrap; transition: color .2s; }
+  .ref:hover, .ref.near { color: var(--ink); }
+  #mark { position: absolute; right: 48px; width: 13px; height: 13px; margin-top: -6.5px; border-radius: 50%; border: 2px solid var(--cu); background: var(--bg); box-shadow: 0 0 12px rgba(227,154,92,.55); pointer-events: none; }
+
+  .lab { position: fixed; left: 0; top: 0; font-size: 12px; color: var(--ink); white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity .3s;
+    padding-left: 12px; text-shadow: 0 0 6px #000, 0 0 2px #000; will-change: transform; }
+  .lab::before { content: ""; position: absolute; left: 0; top: 50%; width: 5px; height: 5px; margin-top: -3px; border-radius: 50%; background: var(--cu); }
+  @media (max-width: 1100px) { #note { display: none; } }
+  #note { position: fixed; left: 50%; top: 26px; transform: translateX(-50%); font-size: 11.5px; color: var(--dim); text-align: center; max-width: 520px; line-height: 1.5; opacity: 0; transition: opacity .4s; pointer-events: none; }
+
+  @media (max-width: 760px) {
+    #ruler { width: 60px; right: 8px; } .ref { display: none; }
+    #cap { left: 16px; bottom: 16px; max-width: calc(100% - 96px); } #cap .w { font-size: 32px; } #cap h2 { font-size: 17px; margin-top: 10px; }
+    #cap p { font-size: 12.5px; } #brand { left: 16px; top: 16px; } #note { display: none; }
+  }
+  /* 공방 목록으로 돌아가는 링크 (hwonda.com 에 올리면서 추가) */
+  #lab-back { display: block; width: fit-content; margin-top: 8px; font-size: 11px; font-weight: 600; line-height: 1; letter-spacing: .06em; color: inherit; opacity: .6; text-decoration: none; pointer-events: auto; cursor: pointer; }
+  #lab-back:hover { opacity: 1; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="brand">INTO THE CHIP<a id="lab-back" href="/fe/lab">← 공방</a></div>
+<div id="note">게이트 길이 12 nm, 게이트 간격 48 nm, 판 두께 5 nm는 공개된 나노시트 연구 소자와 로드맵의 값입니다. 양산 공정의 실제 치수는 공개되지 않았고, 배선층 수와 굵기는 보기 좋게 줄였습니다. 절연막은 그리지 않았습니다.</div>
+
+<div id="cap">
+  <div class="w mono"><span id="wv"></span><small>화면 너비</small></div>
+  <h2 id="ct"></h2>
+  <p id="cp"></p>
+  <button id="play">▶ 끝까지 자동으로 내려가기</button>
+</div>
+
+<div id="ruler" aria-label="확대 눈금자"><div id="mark"></div></div>
+<div id="labs"></div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+const ZMAX = -0.42, ZMIN = -9.3;                 // log10(화면 너비 m): 38 cm ~ 0.5 nm
+let z = ZMAX, zT = ZMAX, auto = false;
+
+const canvas = document.getElementById('c');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0x08090b);
+scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
+scene.environmentIntensity = .75;
+const sun = new THREE.DirectionalLight(0xfff1e0, 2.2); sun.position.set(6, 12, 9); scene.add(sun);
+const camera = new THREE.PerspectiveCamera(40, 1, .1, 4000);
+{ const az = 42 * Math.PI / 180, el = 44 * Math.PI / 180; camera.position.set(14 * Math.cos(el) * Math.sin(az), 14 * Math.sin(el), 14 * Math.cos(el) * Math.cos(az)); }
+const controls = new OrbitControls(camera, canvas);
+controls.enableZoom = false; controls.enablePan = false; controls.enableDamping = true;
+controls.minPolarAngle = 8 * Math.PI / 180; controls.maxPolarAngle = 56 * Math.PI / 180;
+
+// 단계별 재질 묶음: 서서히 나타나고 사라지게 한다
+function Stage() { const g = new THREE.Group(); g.userData.mats = []; scene.add(g); return g; }
+function mat(stage, m) { m.userData.base = m.opacity; stage.userData.mats.push(m); return m; }
+function setOpacity(stage, o) {
+  stage.visible = o > .01; if (!stage.visible) return;
+  for (const m of stage.userData.mats) { m.opacity = m.userData.base * o; m.transparent = o < .999 || m.userData.base < 1; m.depthWrite = o > .6; }
+}
+const up = (v, a, b) => Math.min(1, Math.max(0, (v - a) / (b - a)));
+const BOX = new THREE.BoxGeometry(1, 1, 1);
+const B = (x0, x1, y0, y1, z0, z1) => [(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2, x1 - x0, y1 - y0, z1 - z0];
+function boxes(parent, list, material) {
+  const im = new THREE.InstancedMesh(BOX, material, list.length), m = new THREE.Matrix4();
+  list.forEach((b, i) => { m.makeScale(b[3], b[4], b[5]); m.setPosition(b[0], b[1], b[2]); im.setMatrixAt(i, m); });
+  im.frustumCulled = false; parent.add(im); return im;
+}
+let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+
+// ============ 1. 웨이퍼 (단위 mm) ============
+const wafer = Stage();
+{
+  const disc = new THREE.Mesh(new THREE.CylinderGeometry(150, 150, .78, 160),
+    mat(wafer, new THREE.MeshPhysicalMaterial({ color: 0x1c2026, metalness: 1, roughness: .16 })));
+  disc.position.y = -.45; wafer.add(disc);
+  const list = [], cols = [];
+  for (let i = -13; i <= 13; i++) for (let j = -13; j <= 13; j++) {
+    const x = i * 12, y = j * 12; if (Math.hypot(Math.abs(x) + 6, Math.abs(y) + 6) > 147) continue;
+    list.push(B(x - 5.75, x + 5.75, -.06, 0, y - 5.75, y + 5.75)); cols.push(.82 + .3 * rnd());
+  }
+  const im = boxes(wafer, list, mat(wafer, new THREE.MeshPhysicalMaterial({ color: 0x566579, metalness: .85, roughness: .3, iridescence: 1, iridescenceIOR: 1.9, iridescenceThicknessRange: [180, 620] })));
+  const c = new THREE.Color(); cols.forEach((v, i) => im.setColorAt(i, c.setScalar(v)));
+  window.__dies = list.length;
+}
+
+// ============ 2. 칩 표면 (화면에 고정된 판에 여러 배율의 무늬를 그린다) ============
+const floorMat = new THREE.ShaderMaterial({
+  transparent: true, depthWrite: false, uniforms: { uW: { value: 1 }, uO: { value: 0 }, uPx: { value: 1400 } },
+  vertexShader: `varying vec2 vP; void main(){ vP = position.xz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`,
+  fragmentShader: `
+    uniform float uW, uO, uPx; varying vec2 vP;
+    float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+    void main(){
+      vec2 pm = vP * uW / 10.;                                   // m
+      vec2 e = 6e-3 - abs(pm); float inside = min(e.x, e.y);
+      if (inside < 0.) discard;
+      float px = uW / uPx;                                       // 화소 하나의 크기(m)
+      float c = 1.5e-3, lum = .5; vec3 tint = vec3(.4, .5, .6);
+      for (int L = 0; L < 6; L++){
+        vec2 q = pm / c + 4., id = floor(q), f = fract(q);
+        float vis = smoothstep(5., 16., c / px);
+        float r = h(id + float(L) * 13.7);
+        if (L == 0){ float t = h(id + 3.1); tint = t < .42 ? vec3(.22, .5, .56) : (t < .78 ? vec3(.7, .5, .26) : vec3(.46, .4, .74)); }
+        float gut = smoothstep(0., .05, min(min(f.x, 1. - f.x), min(f.y, 1. - f.y)));
+        float stripes = L > 0 && r > .55 ? .78 + .22 * step(.5, fract(f.y * 5.)) : 1.;
+        lum = mix(lum, lum * (.5 + 1.0 * r) * mix(.3, 1., gut) * stripes, vis);
+        c /= 5.;
+      }
+      vec3 col = tint * lum * 1.15;
+      // 가장자리의 입출력 패드
+      float ring = step(inside, 4.5e-4) * step(1.2e-4, inside);
+      vec2 pp = fract(pm / 3e-4); float pad = ring * step(.25, pp.x) * step(pp.x, .75) * step(.25, pp.y) * step(pp.y, .75);
+      col = mix(col, vec3(.85, .68, .32), pad * .9);
+      col = mix(col, vec3(.05, .06, .07), step(inside, 1.2e-4));
+      gl_FragColor = vec4(col, uO);
+    }` });
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(160, 160).rotateX(-Math.PI / 2), floorMat);
+floor.position.y = .003; floor.renderOrder = 2; scene.add(floor);
+
+// ============ 3. 칩 내부: 배선층과 트랜지스터 (단위 nm, 원점 = 맨 위 나노시트의 모서리) ============
+const chip = Stage(), core = new THREE.Group(), stack = new THREE.Group(); chip.add(core); core.add(stack);
+core.position.y = -44.5;
+const std = (c, metal, rough, extra) => mat(chip, new THREE.MeshStandardMaterial({ color: c, metalness: metal, roughness: rough, ...extra }));
+const M = { si: std(0x4a84cc, .1, .45), epiN: std(0x1d8a68, .1, .55), epiP: std(0xa9457a, .1, .55), gate: std(0x8d96a6, .9, .35),
+  spacer: std(0x34404f, 0, .8), hk: std(0xf2e9c4, 0, .6, { emissive: 0x5a5330 }), plug: std(0x7d838d, 1, .38), sub: std(0x131a25, .2, .7) };
+const gateLive = std(0x8d96a6, .9, .35, { emissive: 0xffa040, emissiveIntensity: 0 });
+{
+  const sheets = [], epiN = [], epiP = [], gates = [], spacers = [], hk = [], plugs = [];
+  for (let g = 0; g < 12; g++) {
+    const xg = -48 * g, gx1 = g ? xg + 6 : 0, gb = B(xg - 6, gx1, 0, 60, -560, 0);
+    if (g === 1) { const m = new THREE.Mesh(BOX, gateLive); m.position.set(gb[0], gb[1], gb[2]); m.scale.set(gb[3], gb[4], gb[5]); core.add(m); } else gates.push(gb);
+    spacers.push(B(xg - 11, xg - 6, 0, 62, -560, .1)); if (g) spacers.push(B(xg + 6, xg + 11, 0, 62, -560, .1));
+    for (let r = 0; r < 10; r++) {
+      const zc = -12.5 - 58 * r, z0 = zc - 12.5, z1 = r ? zc + 12.5 : .3;
+      for (let s = 0; s < 3; s++) {
+        const y0 = 12 + 15 * s;
+        sheets.push(B(xg - 11, g ? xg + 11 : .3, y0, y0 + 5, z0, z1));
+        if (!r) hk.push(B(xg - 6, gx1, y0 - 1.6, y0 + 6.6, -.2, .15));
+        if (!g) hk.push(B(-.2, .15, y0 - 1.6, y0 + 6.6, z0 - 1.6, r ? z1 + 1.6 : .15));
+      }
+      (r % 2 ? epiP : epiN).push(B(xg - 37, xg - 11, 5, 52, zc - 14.5, r ? zc + 14.5 : .15));
+      plugs.push(B(xg - 31, xg - 17, 52, 104, zc - 9, r ? zc + 9 : .1));
+    }
+  }
+  boxes(core, sheets, M.si); boxes(core, epiN, M.epiN); boxes(core, epiP, M.epiP); boxes(core, gates, M.gate);
+  boxes(core, spacers, M.spacer); boxes(core, hk, M.hk); boxes(core, plugs, M.plug);
+  boxes(core, [B(-60000, 0, -80000, 0, -60000, 0)], M.sub);
+
+  // 배선층: 모서리에서 계단처럼 물러나며 위로 갈수록 굵어진다
+  const P = [30, 30, 45, 45, 80, 80, 160, 160, 400, 400, 900], Y = [110, 170, 230, 320, 410, 570, 730, 1050, 1370, 2170, 2970],
+    A = [150, 225, 340, 510, 760, 1140, 1710, 2560, 3840, 5770, 8650];
+  const cuA = std(0xd08a4e, 1, .32), cuB = std(0xb9743c, 1, .36), vias = [];
+  for (let k = 0; k < P.length; k++) {
+    const p = P[k], w = p / 2, X = Math.min(60000, 160 * p), a = A[k], list = [];
+    for (let j = 0; j * p < X; j++) {
+      const c = -(p / 4 + j * p), end = -c - w / 2 < a ? -a : 0;
+      list.push(k % 2 ? B(c - w / 2, c + w / 2, Y[k], Y[k] + p, -X, end) : B(-X, end, Y[k], Y[k] + p, c - w / 2, c + w / 2));
+    }
+    boxes(stack, list, k % 2 ? cuB : cuA);
+    if (k + 1 < P.length) for (let i = 0; i < 70; i++) {
+      const q = P[k + 1], pa = k % 2 ? q : p, pb = k % 2 ? p : q;       // pa: x방향 선의 간격, pb: z방향 선의 간격
+      const zc = -(pa / 4 + Math.floor(rnd() * 46) * pa), xc = -(pb / 4 + Math.floor(rnd() * 46) * pb), s = p / 4;
+      if (Math.max(-xc, -zc) < A[k + 1] + q) continue;
+      vias.push(B(xc - s, xc + s, Y[k] + p, Y[k + 1], zc - s, zc + s));
+    }
+  }
+  boxes(stack, vias, cuB);
+}
+// 전자: 두 번째 게이트 밑 채널을 따라 소스에서 드레인으로
+const NE = 54, eU = new Float32Array(NE), ePos = new Float32Array(NE * 3);
+for (let i = 0; i < NE; i++) eU[i] = rnd();
+const eGeo = new THREE.BufferGeometry(); eGeo.setAttribute('position', new THREE.BufferAttribute(ePos, 3));
+const dotTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d');
+  const g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, '#fff'); g.addColorStop(.35, 'rgba(255,255,255,.75)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+  x.fillStyle = g; x.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })();
+const eMat = mat(chip, new THREE.PointsMaterial({ color: 0xffd257, size: 1, map: dotTex, transparent: true, depthWrite: false }));
+const electrons = new THREE.Points(eGeo, eMat); electrons.frustumCulled = false; core.add(electrons);
+let gateOn = false, clock = 0;
+function stepElectrons(dt) {
+  clock += dt; gateOn = (clock % 2.6) < 1.5;
+  gateLive.emissiveIntensity += ((gateOn ? .55 : 0) - gateLive.emissiveIntensity) * Math.min(1, dt * 8);
+  for (let i = 0; i < NE; i++) {
+    let u = eU[i];
+    if (gateOn || u > .3) u += dt * (.55 + .1 * (i % 5)); else u += dt * .04 * Math.sin(clock * 9 + i);
+    if (u > 1) u = rnd() * .28; if (u < 0) u = 0;
+    eU[i] = u;
+    const lane = i % 3, x = -84 + 72 * u, inCh = u > .32 && u < .68;
+    ePos[i * 3] = x; ePos[i * 3 + 1] = 14.5 + 15 * lane + (inCh ? 0 : 3.5 * Math.sin(i * 12.9 + clock * 3)); ePos[i * 3 + 2] = .7;
+  }
+  eGeo.attributes.position.needsUpdate = true;
+}
+
+// ============ 4. 실리콘 결정 (단위 nm) ============
+const lattice = Stage();
+{
+  const a = .543, NX = 7, NY = 9, NZ = 7, basis = [[0, 0, 0], [0, .5, .5], [.5, 0, .5], [.5, .5, 0], [.25, .25, .25], [.25, .75, .75], [.75, .25, .75], [.75, .75, .25]];
+  const nb = [[-.25, -.25, -.25], [.25, .25, -.25], [.25, -.25, .25], [-.25, .25, .25]];
+  const atoms = [], bonds = [], inside = (x, y, zz) => x <= .001 && zz <= .001 && x >= -NX * a - .001 && zz >= -NZ * a - .001 && Math.abs(y) <= NY * a / 2 + .001;
+  for (let i = 0; i < NX; i++) for (let j = 0; j < NY; j++) for (let k = 0; k < NZ; k++) basis.forEach((b, bi) => {
+    const x = (-NX + i + b[0]) * a + a * .001, y = (j + b[1]) * a - NY * a / 2, zz = (-NZ + k + b[2]) * a;
+    atoms.push([x, y, zz]);
+    if (bi >= 4) for (const d of nb) { const q = [x + d[0] * a, y + d[1] * a, zz + d[2] * a]; if (inside(...q)) bonds.push([[x, y, zz], q]); }
+  });
+  const am = new THREE.InstancedMesh(new THREE.SphereGeometry(.058, 14, 10), mat(lattice, new THREE.MeshStandardMaterial({ color: 0x86b4ee, metalness: .2, roughness: .3 })), atoms.length);
+  const m4 = new THREE.Matrix4(); atoms.forEach((p, i) => am.setMatrixAt(i, m4.makeTranslation(p[0], p[1], p[2]))); am.frustumCulled = false; lattice.add(am);
+  const bm = new THREE.InstancedMesh(new THREE.CylinderGeometry(.014, .014, 1, 6), mat(lattice, new THREE.MeshStandardMaterial({ color: 0x4d648c, metalness: .2, roughness: .5 })), bonds.length);
+  const q = new THREE.Quaternion(), upv = new THREE.Vector3(0, 1, 0), d = new THREE.Vector3(), mid = new THREE.Vector3(), sc = new THREE.Vector3();
+  bonds.forEach(([p, r], i) => { d.set(r[0] - p[0], r[1] - p[1], r[2] - p[2]); const L = d.length(); q.setFromUnitVectors(upv, d.normalize());
+    mid.set((p[0] + r[0]) / 2, (p[1] + r[1]) / 2, (p[2] + r[2]) / 2); bm.setMatrixAt(i, m4.compose(mid, q, sc.set(1, L, 1))); });
+  bm.frustumCulled = false; lattice.add(bm);
+}
+
+// ============ 글과 눈금자 ============
+const STAGES = [
+  { z: -1.95, t: '웨이퍼', p: () => `지름 300 mm 실리콘 원판. 여기 그린 칩은 ${window.__dies}개이고, 한 장을 통째로 가공한 뒤 낱개로 잘라 냅니다.` },
+  { z: -3.3, t: '칩', p: () => '가로세로 12 mm. 색이 다른 구역은 연산, 기억, 입출력처럼 맡은 일이 다른 회로 덩어리입니다.' },
+  { z: -4.35, t: '회로 블록', p: () => '블록 안은 작은 논리 회로가 줄지어 선 모습입니다. 머리카락 굵기(약 70 µm) 너비에 트랜지스터 약 1,500개가 한 줄로 들어갑니다.' },
+  { z: -6.45, t: '배선층', p: () => '트랜지스터들을 잇는 구리 배선. 위층은 굵고 아래로 갈수록 가늘어지며, 층마다 방향이 엇갈립니다. 계단 맨 아래 구석이 트랜지스터입니다.' },
+  { z: -7.9, t: '트랜지스터', p: () => '실리콘 판(나노시트) 세 장을 게이트가 사방에서 감싼 구조. 게이트에 전압이 걸릴 때만 판을 따라 전자가 흐릅니다. 이 켜짐과 꺼짐이 1과 0입니다.' },
+  { z: -99, t: '실리콘 결정', p: () => '나노시트 속 원자 배열. 판 한 장의 두께 5 nm는 원자 약 37층이고, 이웃한 원자 사이는 0.235 nm입니다.' }];
+const $ = id => document.getElementById(id);
+const fmt = m => { const u = [[1e-2, 'cm'], [1e-3, 'mm'], [1e-6, 'µm'], [1e-9, 'nm']]; for (const [s, n] of u) if (m >= s * .9995) { const v = m / s; return (v >= 100 ? v.toFixed(0) : v >= 10 ? v.toFixed(0) : v.toFixed(1)) + ' ' + n; } return (m / 1e-9).toFixed(2) + ' nm'; };
+const ruler = $('ruler'), mark = $('mark'), refs = [];
+const zy = v => (ZMAX - v) / (ZMAX - ZMIN) * 100;
+for (let d = -1; d >= -9; d--) { const t = document.createElement('div'); t.className = 'tick'; t.style.top = zy(d) + '%'; t.innerHTML = `<span class="mono">${fmt(10 ** d).replace('.0', '')}</span>`; ruler.appendChild(t); }
+[[.3, '웨이퍼'], [.012, '칩'], [7e-5, '머리카락 굵기'], [7e-6, '적혈구'], [1e-7, '바이러스'], [1.2e-8, '게이트 길이'], [2e-9, 'DNA 굵기'], [5.43e-10, '실리콘 격자']].forEach(([m, name]) => {
+  const b = document.createElement('button'); b.className = 'ref'; b.textContent = name; const zz = Math.log10(m); b.style.top = zy(zz) + '%';
+  b.addEventListener('pointerdown', e => e.stopPropagation());
+  b.addEventListener('click', () => { auto = false; zT = Math.max(ZMIN, Math.min(ZMAX, zz + .5)); }); ruler.appendChild(b); refs.push({ b, zz });
+});
+function scrub(e) { const r = ruler.getBoundingClientRect(); auto = false; zT = ZMAX - Math.min(1, Math.max(0, (e.clientY - r.top) / r.height)) * (ZMAX - ZMIN); }
+ruler.addEventListener('pointerdown', e => { ruler.setPointerCapture(e.pointerId); scrub(e); ruler.onpointermove = scrub; });
+ruler.addEventListener('pointerup', () => { ruler.onpointermove = null; });
+canvas.addEventListener('wheel', e => { e.preventDefault(); auto = false; zT = Math.max(ZMIN, Math.min(ZMAX, zT - e.deltaY * .0011)); }, { passive: false });
+// 두 손가락 벌리기
+const touches = new Map(); let pinch = 0;
+canvas.addEventListener('pointerdown', e => { touches.set(e.pointerId, e); if (touches.size === 2) { const [a, b] = [...touches.values()]; pinch = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY); controls.enabled = false; } });
+canvas.addEventListener('pointermove', e => { if (!touches.has(e.pointerId)) return; touches.set(e.pointerId, e);
+  if (touches.size === 2) { const [a, b] = [...touches.values()], d = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY); auto = false; zT = Math.max(ZMIN, Math.min(ZMAX, zT - Math.log10(d / pinch))); pinch = d; } });
+const endTouch = e => { touches.delete(e.pointerId); if (touches.size < 2) controls.enabled = true; };
+canvas.addEventListener('pointerup', endTouch); canvas.addEventListener('pointercancel', endTouch);
+$('play').onclick = () => { if (auto) { auto = false; return; } if (zT < ZMIN + .2) { z = zT = ZMAX; } auto = true; };
+addEventListener('keydown', e => { if (e.code === 'ArrowDown') { auto = false; zT = Math.max(ZMIN, zT - .25); } else if (e.code === 'ArrowUp') { auto = false; zT = Math.min(ZMAX, zT + .25); } });
+
+// 트랜지스터 단계의 이름표 (칩 내부 좌표, nm)
+const LABS = [['게이트', [-48, 62, 0]], ['나노시트 (전자가 지나는 길)', [.3, 29.5, -12]], ['소스', [-72, 30, .2]], ['드레인', [-24, 30, .2]], ['구리 배선', [-170, 125, 0]]]
+  .map(([t, p]) => { const el = document.createElement('div'); el.className = 'lab'; el.textContent = t; $('labs').appendChild(el); return { el, p: new THREE.Vector3(...p) }; });
+const v3 = new THREE.Vector3();
+function updateLabels(show) {
+  for (const L of LABS) {
+    L.el.style.opacity = show ? 1 : 0; if (!show) continue;
+    v3.copy(L.p); core.localToWorld(v3).project(camera);
+    L.el.style.transform = `translate(${((v3.x + 1) / 2 * innerWidth).toFixed(1)}px, ${((1 - v3.y) / 2 * innerHeight).toFixed(1)}px) translate(0, -50%)`;
+  }
+}
+
+function resize() {
+  const W = innerWidth, H = innerHeight; renderer.setSize(W, H, false); camera.aspect = W / H;
+  // 좁은 화면에서도 가로 10 단위가 다 보이도록 시야각을 넓힌다
+  camera.fov = W / H >= 1.25 ? 40 : 2 * Math.atan(Math.tan(20 * Math.PI / 180) * 1.25 / (W / H)) * 180 / Math.PI;
+  camera.updateProjectionMatrix(); floorMat.uniforms.uPx.value = Math.max(W, H);
+}
+addEventListener('resize', resize);
+
+let last = performance.now(), stageIdx = -1;
+function frame(now) {
+  const dt = Math.min(.05, (now - last) / 1000); last = now;
+  if (auto) { zT = Math.max(ZMIN, zT - dt * .21); if (zT <= ZMIN) auto = false; }
+  z += (zT - z) * (1 - Math.exp(-dt * (auto ? 20 : 7)));
+  const W = 10 ** z;
+
+  wafer.scale.setScalar(10 * 1e-3 / W); setOpacity(wafer, up(z, -2.25, -1.75));
+  const fo = up(z, -1.25, -1.7) * up(z, -4.4, -4.05); floor.visible = fo > .01; floorMat.uniforms.uO.value = fo; floorMat.uniforms.uW.value = W;
+  const s = 10 * 1e-9 / W;
+  chip.scale.setScalar(s); setOpacity(chip, up(z, -4.2, -4.5) * up(z, -8.05, -7.75));
+  stack.visible = z > -7.05; eMat.size = 2.3 * s;
+  lattice.scale.setScalar(s); setOpacity(lattice, up(z, -7.7, -8.0));
+  if (chip.visible && z < -6.2) stepElectrons(dt);
+
+  const idx = STAGES.findIndex(S => z > S.z);
+  if (idx !== stageIdx) { stageIdx = idx; $('ct').textContent = STAGES[idx].t; $('cp').textContent = STAGES[idx].p(); }
+  $('wv').textContent = fmt(W); mark.style.top = zy(z) + '%';
+  for (const r of refs) r.b.classList.toggle('near', Math.abs(r.zz + .5 - z) < .45);
+  $('play').textContent = auto ? '❚❚ 멈춤' : (zT < ZMIN + .2 ? '↺ 처음부터 다시' : '▶ 끝까지 자동으로 내려가기');
+  $('note').style.opacity = z < -4.4 && z > -8 ? 1 : 0;
+  controls.update(); renderer.render(scene, camera);
+  updateLabels(z < -6.75 && z > -7.75);
+  requestAnimationFrame(frame);
+}
+resize(); requestAnimationFrame(frame);
+</script>
+<script>if (/\/pm(\/|$)/.test(new URL(document.referrer || location.href).pathname)) document.getElementById('lab-back').href = '/pm/lab';</script>
+</body>
+</html>
