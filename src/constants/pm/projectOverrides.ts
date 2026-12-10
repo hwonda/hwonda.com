@@ -20,7 +20,7 @@ export const projectOverrides: ProjectOverride[] = [
     role: 'PM · UI/UX · Frontend',
   },
   {
-    id: 'mmis2025',
+    id: 'mmis',
     role: 'PM · Frontend Lead',
   },
   {
@@ -32,16 +32,8 @@ export const projectOverrides: ProjectOverride[] = [
     role: 'PM · UI/UX · Frontend',
   },
   {
-    id: 'mmis-2024',
-    role: 'PM · Frontend',
-  },
-  {
     id: 'aisar',
     role: 'UI/UX · Frontend',
-  },
-  {
-    id: 'mmis-2023',
-    role: 'Frontend',
   },
   {
     id: 'aqua-farm-2023',
