@@ -156,4 +156,35 @@ export const reactMultiEmail: Project = {
     'Github Actions',
     'npm',
   ],
+  retro: {
+    stackIntro:
+      '라이브러리의 package.json과 소스, 테스트 설정, 제가 올린 PR을 기준으로 정리했습니다.',
+    stack: [
+      {
+        tech: 'React · TypeScript',
+        where: '라이브러리 본체',
+        why: '비동기 이메일 검증이 실패해도 스피너가 꺼지도록 고치고 useCallback 의존성을 보완했습니다.',
+      },
+      {
+        tech: 'Jest · ts-jest · jsdom',
+        where: '단위 테스트',
+        why: 'props별 동작(onDisabled, autoFocus, noClass, onBlur)을 테스트로 고정하려고 썼습니다.',
+      },
+      {
+        tech: 'React Testing Library',
+        where: '렌더링 · 이벤트 · 비동기 대기',
+        why: '사용자 입력을 흉내 내서 실제 동작을 확인하려고 썼습니다.',
+      },
+      {
+        tech: 'Next.js · antd (데모)',
+        where: '비동기 검증 예제 페이지',
+        why: '고친 동작을 데모에서 바로 확인할 수 있게 예제를 붙였습니다.',
+      },
+      {
+        tech: 'Docusaurus',
+        where: '문서 사이트 배포',
+        why: '라이브러리 사용법을 문서 사이트로 제공하려고 배포했습니다.',
+      },
+    ],
+  },
 };

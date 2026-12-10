@@ -102,4 +102,45 @@ export const koastUi: Project = {
     'Github Actions',
     'npm',
   ],
+  retro: {
+    stackIntro:
+      'package.json, 빌드와 Storybook 설정, 배포 워크플로, src의 실제 import를 기준으로 정리했습니다. 설치만 돼 있고 쓰지 않는 패키지는 뺐습니다.',
+    stack: [
+      {
+        tech: 'React · TypeScript',
+        where: '컴포넌트 29종',
+        why: '사내 공용 컴포넌트 라이브러리라 소비자 앱의 React 버전을 따르도록 peerDependency로 뒀습니다.',
+      },
+      {
+        tech: 'Vite (라이브러리 모드) · vite-plugin-dts',
+        where: 'ES · UMD 번들 · 타입 파일',
+        why: '소비자가 스타일을 따로 import하지 않아도 되게 번들 앞에 CSS import를 넣었습니다.',
+      },
+      {
+        tech: 'Tailwind CSS 3 · tailwind-merge',
+        where: '컴포넌트 스타일 · className 병합',
+        why: 'koast- 접두사와 preflight 끄기로 소비자 앱의 Tailwind와 클래스가 충돌하지 않게 했습니다.',
+      },
+      {
+        tech: '토큰 생성 스크립트 (CSV)',
+        where: '색상 CSS 변수 · Tailwind theme',
+        why: '피그마에서 토큰이 바뀌면 CSV만 고치면 되도록 CSV를 단일 원본으로 뒀습니다.',
+      },
+      {
+        tech: 'lucide-react',
+        where: '컴포넌트 아이콘',
+        why: '아이콘을 번들에 넣지 않고 소비자 앱의 것을 쓰도록 optional peer로 뒀습니다.',
+      },
+      {
+        tech: 'Storybook 8',
+        where: '컴포넌트 문서 · GitHub Pages',
+        why: '실제 동작을 보면서 사용법을 확인하는 문서 겸 플레이그라운드로 썼습니다.',
+      },
+      {
+        tech: 'GitHub Actions · npm',
+        where: '빌드 · 버전 태그 · 릴리스 노트 · 배포',
+        why: '머지 한 번으로 버전 태그, 릴리스 노트, npm 배포까지 이어지게 했습니다.',
+      },
+    ],
+  },
 };

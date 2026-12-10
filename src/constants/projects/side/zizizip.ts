@@ -206,4 +206,45 @@ export const zizizip: Project = {
     'Vercel',
     'Git',
   ],
+  retro: {
+    stackIntro:
+      '현재 작업 브랜치의 package.json과 실제 import를 기준으로 정리했습니다.',
+    stack: [
+      {
+        tech: 'Next.js 15 · React 19 · TypeScript',
+        where: '랜딩 · 지도 · 업로드 API',
+        why: '파일 파싱과 지오코딩을 서버 라우트에서 처리하고 페이지별 metadata를 넣으려고 썼습니다.',
+      },
+      {
+        tech: 'OpenLayers 10',
+        where: '지도 · 마커 · 팝업',
+        why: '브이월드 타일 위에 업로드한 주택 위치를 벡터 마커로 그리려고 썼습니다.',
+      },
+      {
+        tech: 'VWorld API',
+        where: '배경지도 · 주소 → 좌표 변환',
+        why: '공고 엑셀에는 주소만 있어서 지도에 찍으려면 좌표로 바꿔야 했습니다. 도로명이 실패하면 지번으로 다시 찾습니다.',
+      },
+      {
+        tech: 'SheetJS · PapaParse',
+        where: '엑셀 · CSV 파싱',
+        why: '기관마다 공고 파일 형식이 달라 둘 다 받아야 했습니다.',
+      },
+      {
+        tech: 'Tailwind CSS 4 · Sass',
+        where: '컴포넌트 · 전역 스타일',
+        why: '폰트, 스크롤바, 애니메이션 같은 전역 스타일을 파일 단위로 나누려고 SCSS를 더했습니다.',
+      },
+      {
+        tech: 'sessionStorage · localStorage',
+        where: '업로드 데이터 · 팝업 다시 보기',
+        why: '서버 DB 없이 개인 데이터만 브라우저에 저장하는 구조로 만들었습니다.',
+      },
+      {
+        tech: 'Google Analytics · Clarity',
+        where: '방문 분석 · 세션 기록',
+        why: '사용자 행동을 보려고 넣었습니다.',
+      },
+    ],
+  },
 };

@@ -112,5 +112,41 @@ export const aisar: Project = {
   period: getProjectPeriod('2024.03', '2024.05'),
   role: 'UI/UX · Frontend',
   team: 'Koast',
-  techStack: ['HTML', 'JavaScript', 'CSS', 'Flutter', 'Figma', 'Git'],
+  techStack: ['HTML', 'JavaScript', 'CSS', 'Figma', 'Git'],
+  retro: {
+    stackIntro:
+      'user 모듈의 Thymeleaf 템플릿이 불러오는 라이브러리와 제가 고친 파일을 기준으로 정리했습니다. 서버 쪽 라이브러리는 뺐습니다.',
+    stack: [
+      {
+        tech: 'HTML · CSS (Thymeleaf 템플릿)',
+        where: '메뉴 · 지도 버튼 · 범례 · 타임바 · 팝업',
+        why: '서버가 Thymeleaf로 화면을 그리는 구조라 화면 작업이 곧 템플릿과 CSS 수정이었습니다.',
+      },
+      {
+        tech: '정적 HTML 퍼블리싱',
+        where: '화면 시안',
+        why: '템플릿에 붙이기 전에 화면 단위로 마크업과 스타일을 먼저 확정하려고 했습니다.',
+      },
+      {
+        tech: 'JavaScript (ES Modules)',
+        where: '범례 · 데이텀 시각 동기화 · 사고 검색',
+        why: '빌드 도구 없이 script type="module"로 바로 불러오는 구조였습니다.',
+      },
+      {
+        tech: 'OpenLayers 7 · proj4',
+        where: '지도 · 레이어 · 표류부이 아이콘',
+        why: '사고 위치, 표류 예측, 해류·바람 레이어를 한 지도에 겹쳐야 했습니다.',
+      },
+      {
+        tech: 'jQuery · jQuery UI',
+        where: 'DOM · 팝업 · 슬라이더',
+        why: '기존 코드 전체가 jQuery 기반이라 그대로 따랐습니다.',
+      },
+      {
+        tech: 'Handlebars',
+        where: '범례 HTML 조각',
+        why: '데이터에 따라 범례 항목을 바꿔 그리려고 썼습니다.',
+      },
+    ],
+  },
 };
