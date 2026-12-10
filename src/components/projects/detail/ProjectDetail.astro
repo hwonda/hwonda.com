@@ -52,20 +52,15 @@ const links = [
 const band = 'px-4 py-10 sm:px-8 md:px-10 md:py-16 lg:px-20 xl:px-40';
 
 const retro = project.retro;
-const phases = retro?.phases ?? [];
 const stackRows = retro?.stack ?? [];
 const decisions = retro?.decisions ?? [];
-const closing = retro?.closing ?? [];
-const hasTimeline = phases.length > 0 || (retro?.commitDays?.length ?? 0) > 0;
 
 const sections = [
   { id: 'overview', label: '개요' },
-  hasTimeline && { id: 'timeline', label: '만든 순서' },
   stackRows.length > 0 && { id: 'stack', label: '쓴 기술' },
   points.length > 0 && { id: 'points', label: '고민한 것' },
   decisions.length > 0 && { id: 'decisions', label: '코드에서 내린 결정' },
   { id: 'screens', label: '화면' },
-  closing.length > 0 && { id: 'closing', label: '정리하며' },
 ].filter((section): section is { id: string; label: string } =>
   Boolean(section),
 );
@@ -77,44 +72,12 @@ const bandOf = (id: string) =>
   `${band} scroll-mt-32 ${isPanel(id) ? 'bg-gray9' : ''}`;
 const cardOf = (id: string) => (isPanel(id) ? 'bg-background' : 'bg-gray9');
 
-// 타임라인: 첫 커밋 날부터 마지막 커밋 날까지 하루 단위로 채운다.
-const phaseColors = [
-  'var(--quaternary-color)',
-  'var(--tertiary-color)',
-  'var(--secondary-color)',
-  'var(--primary-color)',
-];
-const toUtc = (date: string) => {
-  const [year, month, day] = date.split('-').map(Number);
-  return Date.UTC(year, month - 1, day);
-};
-const shortDate = (date: string) => {
-  const [, month, day] = date.split('-').map(Number);
-  return `${month}.${day}`;
-};
-const phaseIndexOf = (date: string) =>
-  phases.findIndex(
-    (phase) =>
-      toUtc(date) >= toUtc(phase.start) &&
-      toUtc(date) <= toUtc(phase.end ?? phase.start),
-  );
-const commitDays = retro?.commitDays ?? [];
-const commitCount = new Map(commitDays);
-const maxCount = Math.max(1, ...commitDays.map(([, count]) => count));
-const timelineDays: { date: string; count: number; color: string }[] = [];
-if (commitDays.length > 0) {
-  const first = toUtc(commitDays[0][0]);
-  const last = toUtc(commitDays[commitDays.length - 1][0]);
-  for (let time = first; time <= last; time += 86400000) {
-    const date = new Date(time).toISOString().slice(0, 10);
-    const phaseIndex = phaseIndexOf(date);
-    timelineDays.push({
-      date,
-      count: commitCount.get(date) ?? 0,
-      color: phaseColors[Math.max(0, phaseIndex) % phaseColors.length],
-    });
-  }
-}
+// 왜 썼나: 문장이 끝날 때마다 줄을 바꾼다. 마침표 뒤에 공백이 올 때만 나눠서 1.120 같은 버전은 건드리지 않는다.
+const toSentences = (text: string) =>
+  text
+    .split(/(?<=[.!?])\s+/)
+    .map((sentence) => sentence.trim())
+    .filter(Boolean);
 
 const pointRows = [
   { key: 'task', label: '해야 했던 일' },
@@ -165,12 +128,15 @@ const pointRows = [
     aria-label="목차"
     class="toc bg-background border-gray8 z-40 flex items-center gap-1 overflow-x-auto border-b px-4 py-2 whitespace-nowrap sm:px-8 md:sticky md:px-10 lg:px-20 xl:px-40"
   >
-    <a href={listHref} class="toc-link text-gray1 -ml-3">← 프로젝트 전체 보기</a
-    >
+    <a href={listHref} class="toc-link -ml-3">← 프로젝트 전체 보기</a>
     <span class="bg-gray7 mx-2 h-4 w-px flex-none" aria-hidden="true"></span>
     {
       sections.map((section) => (
-        <a href={`#${section.id}`} class="toc-link text-sub">
+        <a
+          href={`#${section.id}`}
+          class="toc-link"
+          data-toc-section={section.id}
+        >
           {section.label}
         </a>
       ))
@@ -179,7 +145,7 @@ const pointRows = [
 
   <section id="overview" class={bandOf('overview')}>
     <div class="grid gap-x-16 gap-y-10 lg:grid-cols-[minmax(0,1fr)_300px]">
-      <div class="max-w-[72ch]">
+      <div>
         <h2 class="section-title">프로젝트 개요</h2>
         <div class="overview-body text-sub mt-5 leading-relaxed">
           <MarkdownContent content={project.description.full} />
@@ -190,7 +156,7 @@ const pointRows = [
         {
           project.techStack && project.techStack.length > 0 && (
             <div>
-              <h3 class="text-gray1 mb-3 text-sm font-semibold">쓴 기술</h3>
+              <h3 class="text-gray1 mb-3 text-sm font-semibold">사용 스택</h3>
               <ul class="flex flex-wrap gap-2">
                 {project.techStack.map((tech) => (
                   <li>
@@ -210,7 +176,7 @@ const pointRows = [
           links.length > 0 && (
             <div>
               <h3 class="text-gray1 mb-3 text-sm font-semibold">바로 가기</h3>
-              <ul class="flex flex-col items-start gap-2">
+              <ul class="flex flex-wrap gap-2">
                 {links.map((link, index) => (
                   <li>
                     <a
@@ -219,8 +185,8 @@ const pointRows = [
                       rel="noopener noreferrer"
                       class={
                         index === 0
-                          ? 'bg-accent-1 text-inverse hover:bg-accent-1/90 inline-block rounded-md px-4 py-2 text-sm font-bold transition-colors'
-                          : 'border-gray6 text-main hover:bg-gray9 inline-block rounded-md border px-4 py-2 text-sm font-medium transition-colors'
+                          ? 'bg-accent-1 text-inverse hover:bg-accent-1/90 inline-block rounded-md px-3.5 py-2 text-sm font-bold whitespace-nowrap transition-colors'
+                          : 'border-gray6 text-main hover:bg-gray9 inline-block rounded-md border px-3.5 py-2 text-sm font-medium whitespace-nowrap transition-colors'
                       }
                     >
                       {link.title}
@@ -236,54 +202,6 @@ const pointRows = [
   </section>
 
   {
-    hasTimeline && (
-      <section id="timeline" class={bandOf('timeline')}>
-        <h2 class="section-title">어떤 순서로 만들었나?</h2>
-        {retro?.timelineIntro && (
-          <p class="section-sub">{retro.timelineIntro}</p>
-        )}
-        {timelineDays.length > 0 && (
-          <figure class="mt-8">
-            <figcaption class="text-gray1 mb-3 text-sm">
-              일별 커밋 수
-            </figcaption>
-            <ol class="days">
-              {timelineDays.map((day) => (
-                <li>
-                  <span class="count">{day.count > 0 ? day.count : ''}</span>
-                  <span
-                    class="bar"
-                    style={`height:${(day.count / maxCount) * 100}%;background:${day.color}`}
-                  />
-                  <span class="date">{shortDate(day.date)}</span>
-                </li>
-              ))}
-            </ol>
-          </figure>
-        )}
-        {phases.length > 0 && (
-          <ol class="phases mt-10">
-            {phases.map((phase, index) => (
-              <li style={`--c:${phaseColors[index % phaseColors.length]}`}>
-                <h3 class="text-main text-lg font-semibold break-keep">
-                  {phase.title}
-                </h3>
-                <p class="text-gray1 text-sm whitespace-nowrap">
-                  {shortDate(phase.start)}
-                  {phase.end && ` – ${shortDate(phase.end)}`}
-                </p>
-                <p class="text-sub mt-2 text-[15px] leading-relaxed break-keep">
-                  {phase.body}
-                </p>
-              </li>
-            ))}
-          </ol>
-        )}
-      </section>
-    )
-  }
-
-  {
     stackRows.length > 0 && (
       <section id="stack" class={bandOf('stack')}>
         <h2 class="section-title">사용한 기술</h2>
@@ -293,7 +211,7 @@ const pointRows = [
             <tr>
               <th>기술</th>
               <th>어디에 썼나</th>
-              <th>메모</th>
+              <th>왜 썼나</th>
             </tr>
           </thead>
           <tbody>
@@ -301,7 +219,11 @@ const pointRows = [
               <tr>
                 <td data-l="기술">{row.tech}</td>
                 <td data-l="어디에 썼나">{row.where}</td>
-                <td data-l="메모">{row.note}</td>
+                <td data-l="왜 썼나">
+                  {toSentences(row.why).map((sentence) => (
+                    <span class="block">{sentence}</span>
+                  ))}
+                </td>
               </tr>
             ))}
           </tbody>
@@ -314,11 +236,7 @@ const pointRows = [
     points.length > 0 && (
       <section id="points" class={bandOf('points')}>
         <h2 class="section-title">만들면서 고민한 것</h2>
-        <p class="section-sub">
-          카드마다 첫 줄은 당시 상황이고, 그 아래는 해야 했던 일과 한 일,
-          결과입니다.
-        </p>
-        <div class="grid gap-5 min-[1100px]:grid-cols-2">
+        <div class="mt-6 grid gap-5 min-[1100px]:grid-cols-2">
           {points.map((point, pointIndex) => (
             <article
               class={`point-card border-gray8 rounded-xl border p-5 sm:p-6 ${cardOf('points')}`}
@@ -430,24 +348,6 @@ const pointRows = [
       }
     </ul>
   </section>
-
-  {
-    closing.length > 0 && (
-      <section id="closing" class={bandOf('closing')}>
-        <h2 class="section-title">정리하며</h2>
-        <div class="mt-5 max-w-[72ch] space-y-3">
-          {closing.map((paragraph) => (
-            <p class="text-sub leading-relaxed break-keep">{paragraph}</p>
-          ))}
-        </div>
-        {retro?.sources && (
-          <p class="text-gray2 border-gray8 mt-10 max-w-[72ch] border-t pt-5 text-sm leading-relaxed break-keep">
-            {retro.sources}
-          </p>
-        )}
-      </section>
-    )
-  }
 </article>
 
 <ImageCarouselWrapper client:load images={allImages} />
@@ -491,14 +391,48 @@ const pointRows = [
     padding: 0.5rem 0.75rem;
     border-radius: 0.5rem;
     font-size: 0.875rem;
+    color: var(--gray-2);
+    transition: color 0.25s ease;
   }
 
-  .toc-link:hover,
+  .toc-link:hover {
+    color: var(--text-main-color);
+  }
+
   .toc-link:focus-visible {
-    background: var(--gray-9);
     color: var(--text-main-color);
     outline: 2px solid var(--secondary-color);
     outline-offset: -2px;
+  }
+
+  /* 지금 화면에 보이는 섹션: 아래 스크립트가 aria-current를 붙인다. */
+  .toc-link[aria-current='true'] {
+    color: var(--primary-color);
+  }
+
+  /* 목차를 눌렀을 때 고정 헤더(68px)와 목차 줄에 가려지지 않게 섹션 위쪽을 비운다. */
+  :global(html) {
+    scroll-behavior: smooth;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    :global(html) {
+      scroll-behavior: auto;
+    }
+
+    .toc-link {
+      transition: none;
+    }
+  }
+
+  section[id] {
+    scroll-margin-top: 76px;
+  }
+
+  @media (min-width: 768px) {
+    section[id] {
+      scroll-margin-top: 124px;
+    }
   }
 
   .section-title {
@@ -511,62 +445,9 @@ const pointRows = [
   }
 
   .section-sub {
-    max-width: 70ch;
     margin: 0.5rem 0 1.5rem;
     color: var(--gray-1);
     word-break: keep-all;
-  }
-
-  /* 일별 커밋 막대: 날짜마다 한 칸, 커밋이 없는 날은 빈 칸으로 둔다. */
-  .days {
-    display: grid;
-    grid-auto-flow: column;
-    grid-auto-columns: minmax(0, 1fr);
-    gap: clamp(4px, 1.2vw, 14px);
-    max-width: 720px;
-    height: 200px;
-    border-bottom: 1px solid var(--gray-7);
-    padding-bottom: 1.75rem;
-  }
-
-  .days li {
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    justify-content: flex-end;
-    align-items: center;
-    gap: 4px;
-  }
-
-  .days .count {
-    font-size: 0.8125rem;
-    color: var(--text-sub-color);
-  }
-
-  .days .bar {
-    width: 100%;
-    max-width: 44px;
-    min-height: 0;
-    border-radius: 3px 3px 0 0;
-  }
-
-  .days .date {
-    position: absolute;
-    top: calc(100% + 6px);
-    font-size: 0.75rem;
-    color: var(--gray-1);
-    white-space: nowrap;
-  }
-
-  .phases {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr));
-    gap: 1.25rem 1.5rem;
-  }
-
-  .phases li {
-    border-top: 4px solid var(--c);
-    padding-top: 0.75rem;
   }
 
   .stack {
@@ -599,6 +480,15 @@ const pointRows = [
     font-weight: 600;
     color: var(--text-main-color);
     white-space: nowrap;
+  }
+
+  /* 어디에 썼나: 넓은 화면에서는 한 줄로 두고, 남는 폭은 왜 썼나 칸이 쓴다. */
+  @media (min-width: 1024px) {
+    .stack th:nth-child(2),
+    .stack td:nth-child(2) {
+      white-space: nowrap;
+      padding-right: 2rem;
+    }
   }
 
   @media (max-width: 640px) {
@@ -664,3 +554,7 @@ const pointRows = [
     word-break: keep-all;
   }
 </style>
+
+<script>
+  import './tocSpy';
+</script>

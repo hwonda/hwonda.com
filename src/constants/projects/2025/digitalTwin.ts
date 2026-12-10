@@ -117,83 +117,53 @@ export const digitalTwin: Project = {
     'Git',
   ],
   retro: {
-    timelineIntro:
-      '저장소 기록을 보면 제가 프론트엔드(odt-front)에 커밋한 기간은 2025년 4월 17일부터 25일까지 9일입니다. 커밋은 브랜치 커밋과 PR 병합 커밋을 합쳐 45개이고, 프론트엔드 전체 커밋이 60개이기 때문에 4분의 3이 이 기간에 들어갔습니다. 아래 그래프는 제가 하루에 커밋을 몇 개 했는지 보여줍니다.',
-    commitDays: [
-      ['2025-04-17', 7],
-      ['2025-04-18', 5],
-      ['2025-04-21', 2],
-      ['2025-04-22', 1],
-      ['2025-04-23', 11],
-      ['2025-04-25', 19],
-    ],
-    phases: [
-      {
-        title: '린트와 색상부터 정리하기',
-        start: '2025-04-17',
-        body: '첫 커밋은 ESLint 에러와 경고를 없애는 작업이었습니다. 파일 6개의 들여쓰기와 따옴표를 규칙에 맞췄기 때문에 1,887줄이 추가되고 1,879줄이 삭제됐습니다. 같은 날 Tailwind 설정에서 blue와 orange 색상을 제거했고, 화면에서 header와 navi를 뺐습니다.',
-      },
-      {
-        title: '비교 기능을 별도 화면으로 떼어내기',
-        start: '2025-04-18',
-        end: '2025-04-21',
-        body: '툴바 버튼으로 켜던 비교 기능을 메뉴에서 들어가는 /compare 화면으로 옮겼습니다. 그리고 지도 컴포넌트(CesiumMap) 안에 있던 분할 지도 코드를 CompareMap 컴포넌트로 분리했고, 어획량 예측 화면에서는 비교 관련 코드를 지웠습니다.',
-      },
-      {
-        title: '범례와 툴바 다듬기',
-        start: '2025-04-22',
-        end: '2025-04-23',
-        body: '레이아웃 수정 1차와 2차 PR을 합친 뒤, 범례 설정에 타입(LegendConstants)을 붙이고 범례 색을 그라데이션으로 바꿨습니다. 어획량 체크를 풀어도 범례가 남아 있던 버그와, 범례 근처에서 지도가 끌리지 않던 버그도 이때 고쳤습니다.',
-      },
-      {
-        title: '지도 위에 정보 올리기',
-        start: '2025-04-25',
-        body: '마지막 날에는 커밋 19개가 몰려 있습니다. 어획량 순위를 지도 위에 표시하고, 지점을 누르면 뜨는 정보 모달을 만들었습니다. 그리고 금어기에는 어획량 레이어를 지도에서 빼도록 했고, 기준일을 하루씩 옮기는 버튼과 지도 아래 단위거리 표시도 추가했습니다.',
-      },
-    ],
     stackIntro:
-      'odt-front의 package.json과 실제 import를 기준으로 정리했습니다. 설치만 돼 있고 코드에서 쓰지 않는 패키지는 뺐습니다.',
+      '제가 작업한 시점의 odt-front package.json과 실제 import를 기준으로 정리했습니다. 설치만 돼 있고 코드에서 쓰지 않는 패키지(OpenLayers 등)는 뺐습니다.',
     stack: [
       {
         tech: 'React 18 · TypeScript',
-        where:
-          '화면 전체. 페이지는 어획량 예측(Main)과 비교(Compare) 두 개입니다.',
-        note: '페이지 컴포넌트는 React.lazy로 불러옵니다.',
+        where: '화면 전체 (어획량 예측, 비교)',
+        why: '지도, 지점 정보 패널, 비교 패널이 같은 지점과 날짜 값을 나눠 쓰는 화면이라 컴포넌트로 나누고, 주고받는 값은 props 타입으로 고정했습니다.',
       },
       {
-        tech: 'Vite',
-        where: '개발 서버와 빌드',
-        note: 'dev:develop, build:develop 스크립트로 로컬 환경과 개발 서버 환경을 나눕니다.',
+        tech: 'Vite 5',
+        where: '개발 서버 · 빌드 · API 프록시',
+        why: 'vite-plugin-cesium 하나로 Cesium의 정적 파일 설정을 처리할 수 있고, 개발 서버 프록시로 API 주소를 감쌀 수 있어서 썼습니다. --mode develop으로 로컬과 개발 서버 환경을 나눕니다.',
       },
       {
         tech: 'Cesium 1.120',
-        where: '3D 지구본, WMS 레이어 표출, 지점 클릭, 카메라 이동(flyTo)',
-        note: 'vite-plugin-cesium으로 Vite 빌드에 붙였습니다.',
+        where: '3D 지구본 · WMS 레이어 · 지점 클릭 · 카메라 이동',
+        why: '디지털 트윈이라 지도를 3D 지구본으로 보여 주고, 그 위에 GeoServer의 WMS 레이어를 겹쳐야 했습니다. package.json에는 OpenLayers도 있지만 코드에서는 Cesium만 씁니다.',
       },
       {
-        tech: 'React Router',
-        where: '/ 와 /compare 라우팅',
-        note: '비교 화면이 /compare 경로로 분리돼 있습니다.',
+        tech: 'Redux Toolkit · RTK Query',
+        where: '어획량 API · 지점 정보 API · 메뉴 상태',
+        why: '같은 날짜와 어종 조건으로 여러 패널이 같은 API를 부르기 때문에, RTK Query의 캐시와 로딩 상태를 그대로 쓰려고 했습니다. 비교 화면의 좌우 지도 상태는 스토어에 넣지 않고 페이지의 useState로 관리합니다.',
       },
       {
-        tech: 'Redux Toolkit',
-        where: '내비게이션 메뉴 상태(navigationSlice)',
-        note: '비교 화면의 지도 상태는 스토어에 넣지 않고 페이지의 useState로 관리합니다.',
+        tech: 'React Router 7',
+        where: '/ · /compare 라우팅',
+        why: '비교 기능을 독립된 지도 화면으로 떼어 내면서, 주소로 바로 들어갈 수 있게 /compare 경로를 따로 두었습니다.',
       },
       {
-        tech: 'Tailwind CSS',
-        where: '레이아웃과 스타일',
-        note: 'eslint-plugin-tailwindcss를 같이 써서 클래스 작성 규칙을 린트로 확인합니다.',
+        tech: 'Tailwind CSS 3',
+        where: '레이아웃 · 스타일',
+        why: '스타일을 컴포넌트 안에 클래스로 두어 레이아웃을 고칠 때 그 파일만 보면 되게 했습니다. eslint-plugin-tailwindcss로 클래스 규칙을 린트에서 확인하고, 쓰지 않는 blue와 orange 색은 설정에서 지웠습니다.',
       },
       {
-        tech: 'Chart.js · react-chartjs-2',
-        where: '지점 정보 패널, 비교 패널, 지점 정보 모달의 그래프',
-        note: '월별 어획량 변화 그래프가 여기에 해당합니다.',
+        tech: 'Chart.js 4 · react-chartjs-2',
+        where: '월별 어획량 그래프',
+        why: '그래프가 선 그래프 위주라 설정만으로 그릴 수 있는 Chart.js를 React 컴포넌트로 감싼 react-chartjs-2로 썼습니다.',
       },
       {
         tech: 'dayjs',
-        where: '기준일과 비교일 계산',
-        note: '비교 화면의 오른쪽 지도는 기본값이 7일 전입니다.',
+        where: '기준일 · 비교일 계산',
+        why: 'API가 날짜를 YYYYMMDD 문자열로 받고, 비교 화면 오른쪽 지도는 기준일에서 7일 전을 기본값으로 계산해야 해서 형식 변환과 날짜 계산을 맡겼습니다.',
+      },
+      {
+        tech: 'lucide-react',
+        where: '툴바 · 범례 · 패널 아이콘',
+        why: '필요한 아이콘만 컴포넌트로 불러와 크기와 색을 props로 맞출 수 있어서 썼습니다.',
       },
     ],
     decisions: [
@@ -232,11 +202,5 @@ export const digitalTwin: Project = {
         body: '비교 지도의 지점 마커는 고정된 id로 만드는데, 같은 id의 마커가 이미 있으면 함수가 그대로 끝나도록 돼 있었습니다. 그래서 다른 지점을 눌러도 처음 찍은 마커가 그 자리에 남았습니다. 이미 있는 마커를 지운 뒤 새 위치에 다시 만들도록 고쳤습니다.',
       },
     ],
-    closing: [
-      '저장소 기록으로 보면 제가 9일 동안 한 일은 이미 동작하던 화면의 구조와 레이아웃을 다시 잡는 작업이었습니다. 분할 비교 화면과 최고 어획량 지점 변화 추이, 통계 기능은 팀원들이 3월에 먼저 만들어 두었고, 저는 4월에 비교 기능을 별도 화면으로 떼어낸 뒤 범례와 툴바, 지점 정보가 지도 위에 놓이는 방식을 정리했습니다.',
-      "아쉬운 부분도 남아 있습니다. 비교 화면은 좌우 상태가 두 벌이라서 코드가 길고, CesiumMap에서 갈라져 나온 CompareMap에는 CesiumMap과 겹치는 코드가 많습니다. 어획량 WMS 레이어를 바꾼 커밋도 메시지가 '임시 수정'인 채로 남아 있구요. 다음에 손을 댄다면 두 지도 컴포넌트의 공통 부분부터 묶을 것 같습니다.",
-    ],
-    sources:
-      '참고한 자료는 ocean-digital-twin 저장소의 git log, 제 커밋 45개의 diff, odt-front의 package.json과 src 코드입니다. 2026년 12월 9일에 정리했습니다.',
   },
 };
