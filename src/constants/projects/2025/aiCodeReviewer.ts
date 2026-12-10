@@ -114,4 +114,35 @@ export const aiCodeReviewer: Project = {
   role: 'PM · AI Ops',
   team: 'Koast',
   techStack: ['Python', 'Systemd', 'GitLab', 'Ollama', 'Pipeline'],
+  retro: {
+    stackIntro:
+      'requirements.txt와 리뷰 스크립트의 실제 import를 기준으로 정리했습니다.',
+    stack: [
+      {
+        tech: 'Python',
+        where: '리뷰 봇 스크립트 · 1분 주기 실행',
+        why: 'API 호출과 반복 실행만 있으면 되는 구조라 스크립트 하나로 충분했습니다.',
+      },
+      {
+        tech: 'requests · GitLab REST API',
+        where: 'MR 목록 · diff · 커밋 · 댓글',
+        why: 'SDK 없이 토큰 헤더로 필요한 엔드포인트 몇 개만 직접 불렀습니다. 이미 리뷰한 MR은 기존 댓글을 확인해 건너뜁니다.',
+      },
+      {
+        tech: 'OpenAI SDK (OpenAI 호환)',
+        where: '로컬 LLM 호출',
+        why: 'Ollama가 제공하는 OpenAI 호환 API를 그대로 쓰려고 했습니다.',
+      },
+      {
+        tech: 'Ollama · 오픈소스 LLM',
+        where: 'MR 요약 · 파일별 변경 표 · 피드백',
+        why: '외부로 코드를 보내지 않고 사내에서 리뷰를 만들려고 썼습니다. 모델은 qwen3에서 gpt-oss로 바꿨습니다.',
+      },
+      {
+        tech: 'Anthropic SDK · Claude',
+        where: '대체 리뷰 버전',
+        why: '오픈소스 LLM 버전을 백업해 두고 Claude API 버전을 따로 만들었습니다. 바꾼 이유는 기록에 없습니다.',
+      },
+    ],
+  },
 };

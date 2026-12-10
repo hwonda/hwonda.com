@@ -47,6 +47,26 @@ export interface ProjectOverride {
   points?: ProjectPoints[];
   role?: string;
 }
+// 저장소 기록을 바탕으로 쓴 회고. 값이 있는 항목만 상세 페이지에 섹션으로 나온다.
+export interface RetroStackRow {
+  tech: string;
+  where: string; // 어디에 썼나
+  why: string; // 왜 썼나
+}
+
+export interface RetroDecision {
+  title: string;
+  evidence: string; // 해당 커밋이나 코드
+  body: string;
+}
+
+export interface ProjectRetro {
+  stackIntro?: string;
+  stack?: RetroStackRow[];
+  decisionsIntro?: string;
+  decisions?: RetroDecision[];
+}
+
 export interface Project {
   id: string;
   title: string;
@@ -62,4 +82,5 @@ export interface Project {
   team?: string;
   techStack?: string[];
   inProgress?: boolean;
+  retro?: ProjectRetro;
 }

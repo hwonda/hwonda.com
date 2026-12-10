@@ -97,4 +97,50 @@ export const blog: Project = {
     'Git',
     'Github Actions',
   ],
+  retro: {
+    stackIntro:
+      'package.json과 src, scripts의 실제 import를 기준으로 정리했습니다. 설치만 돼 있고 쓰지 않는 패키지는 뺐습니다.',
+    stack: [
+      {
+        tech: 'Next.js 16 · React 19 · TypeScript',
+        where: '글 목록 · 상세 · 시리즈 · 정적 생성',
+        why: '모든 글을 빌드 때 정적으로 만들고 글마다 OpenGraph 정보를 넣으려고 썼습니다. next-mdx-remote 보안 취약점 때문에 버전을 올렸습니다.',
+      },
+      {
+        tech: 'next-mdx-remote · remark-gfm · rehype-slug',
+        where: 'MDX 파싱 · 표 · 헤딩 id',
+        why: '글 안에 JSX 컴포넌트를 넣을 수 있게 하려고 썼습니다. 목차가 헤딩 id에 기댑니다.',
+      },
+      {
+        tech: 'rehype-pretty-code',
+        where: '코드 하이라이팅',
+        why: '코드가 많은 기술 글을 읽기 쉽게 하려고 썼습니다.',
+      },
+      {
+        tech: 'Tailwind CSS 4 · typography',
+        where: '레이아웃 · 본문 스타일',
+        why: 'MDX 본문 스타일을 prose로 한 번에 잡으려고 썼습니다.',
+      },
+      {
+        tech: 'lunr',
+        where: '검색 인덱스 · 클라이언트 검색',
+        why: '서버 없이 검색하려고 빌드 때 인덱스를 만들었습니다.',
+      },
+      {
+        tech: 'feed · 빌드 스크립트',
+        where: 'RSS · Atom · sitemap',
+        why: '피드와 sitemap을 손으로 관리하지 않으려고 빌드 때 자동으로 만들었습니다.',
+      },
+      {
+        tech: 'next-themes · Giscus',
+        where: '다크 모드 · 댓글',
+        why: '테마 값을 댓글 iframe에도 넘겨 같은 테마로 보이게 했습니다.',
+      },
+      {
+        tech: '@vercel/microfrontends',
+        where: '/blog 경로 연결',
+        why: '포트폴리오와 블로그를 한 도메인으로 묶으려고 썼습니다.',
+      },
+    ],
+  },
 };

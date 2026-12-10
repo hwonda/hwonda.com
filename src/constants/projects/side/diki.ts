@@ -275,4 +275,55 @@ export const diki: Project = {
     'Git',
     'Github Actions',
   ],
+  retro: {
+    stackIntro:
+      'main 브랜치의 package.json과 src, scripts의 실제 import를 기준으로 정리했습니다. 설치만 돼 있고 쓰지 않는 패키지는 뺐습니다.',
+    stack: [
+      {
+        tech: 'Next.js 14 · React 18 · TypeScript',
+        where: '용어 · 프로필 · 로그인 · 문의 · API Route',
+        why: '용어는 빌드 때 받은 JSON으로 정적 렌더링하고, 인증과 프로필 수정만 API로 처리했습니다.',
+      },
+      {
+        tech: 'firebase-admin (Firestore)',
+        where: '빌드 전 데이터 수집 · 로그인 · 프로필 API',
+        why: '실시간 감지 대신 매일 다시 배포해 Firestore 내용을 반영하는 방식으로 바꿨습니다.',
+      },
+      {
+        tech: 'GitHub Actions · Vercel',
+        where: '자동 배포 · 매일 재빌드',
+        why: '정적 빌드라 데이터를 갱신하려면 주기적으로 다시 배포해야 했습니다. diki.kr 도메인을 붙이며 Vercel로 옮겼습니다.',
+      },
+      {
+        tech: 'Redux Toolkit',
+        where: '검색어 · 정렬 · 페이지 · 인증 상태',
+        why: '정렬과 페이지네이션을 전역 상태로 관리하려고 넣었습니다.',
+      },
+      {
+        tech: 'lunr',
+        where: '용어 검색',
+        why: '서버 없이 검색하려고 썼고, 필드별 가중치와 퍼지 검색을 더했습니다.',
+      },
+      {
+        tech: '직접 만든 마크다운 파서 · MathJax',
+        where: '용어 본문 · 수식',
+        why: '데이터 용어 설명에 수식이 많아 MathJax를 붙였습니다.',
+      },
+      {
+        tech: 'GitHub OAuth · GitHub API',
+        where: '로그인 · 글 작성 · 수정 요청',
+        why: '기여자가 GitHub 계정으로 로그인해 글을 issue로 올리게 했습니다.',
+      },
+      {
+        tech: 'Tailwind CSS · next-themes · MUI',
+        where: '스타일 · 다크 모드 · 슬라이더 · 스위치',
+        why: '입력 컴포넌트 몇 개만 MUI로 썼습니다.',
+      },
+      {
+        tech: 'react-datepicker · date-fns · dayjs',
+        where: '발행일 · 수정일 필터 · 날짜 형식',
+        why: '검색 필터에 날짜 범위가 필요했습니다.',
+      },
+    ],
+  },
 };

@@ -1,7 +1,6 @@
 import type { YearProjects } from '@/types/projects';
 import { mergeProjectsWithOverrides } from '@/utils/projectUtils';
 
-import { pmProjects2023 } from '../projects/2023';
 import { pmProjects2024 } from '../projects/2024';
 import { pmProjects2025 } from '../projects/2025';
 import { pmSideProjects } from '../projects/side';
@@ -20,10 +19,6 @@ const baseProjectsData: YearProjects[] = [
   {
     year: '2024년',
     projects: pmProjects2024,
-  },
-  {
-    year: '2023년',
-    projects: pmProjects2023,
   },
 ];
 

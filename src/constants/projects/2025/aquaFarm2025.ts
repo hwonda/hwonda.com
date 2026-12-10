@@ -77,12 +77,12 @@ export const aquaFarm2025: Project = {
         {
           url: `${blobUrl}/projects/aqua-farm-2025/point2-1.webp`,
           caption:
-            '개선) Chart.js를 활용해 예측 성장 곡선 데이터를 차트로 시각화',
+            '개선) Recharts를 활용해 예측 성장 곡선 데이터를 차트로 시각화',
         },
         {
           url: `${blobUrl}/projects/aqua-farm-2025/point2-2.webp`,
           caption:
-            '개선) Chart.js를 활용해 수질 시뮬레이션 데이터를 차트로 시각화',
+            '개선) Recharts를 활용해 수질 시뮬레이션 데이터를 차트로 시각화',
         },
       ],
       situation: `
@@ -92,7 +92,7 @@ export const aquaFarm2025: Project = {
       핵심 지표를 빠르게 해석할 수 있도록, 복잡한 데이터를 직관적으로 확인 가능한 시각화 경험 제공 필요
       `,
       action: `
-      Chart.js를 활용해 성장 곡선 및 수질 시뮬레이션 데이터를 차트로 시각화
+      Recharts를 활용해 성장 곡선 및 수질 시뮬레이션 데이터를 차트로 시각화
       `,
       result: `
       데이터 분석 시간 40분 → 2분 단축 (약 95% 개선)
@@ -186,4 +186,55 @@ export const aquaFarm2025: Project = {
     'Jira',
     'Git',
   ],
+  retro: {
+    stackIntro:
+      'user-web의 package.json과 실제 import를 기준으로 정리했습니다. 설치만 돼 있고 쓰지 않는 패키지(OpenLayers, hls.js 등)는 뺐습니다.',
+    stack: [
+      {
+        tech: 'React 18 → 19 · TypeScript',
+        where: '화면 전체 (메뉴 약 30개)',
+        why: '기존 Vue 앱을 React로 옮기면서 시작했고, 막바지에 React 19로 올렸습니다.',
+      },
+      {
+        tech: 'Vite 5',
+        where: '개발 서버 · 빌드 · 백엔드 없는 실행',
+        why: 'dev-nobackend 스크립트로 백엔드 없이 화면을 띄울 수 있게 했습니다.',
+      },
+      {
+        tech: 'Redux Toolkit · RTK Query',
+        where: 'API 26개 · 테마 · 프로필 · 위젯 상태',
+        why: '서버 호출과 캐시를 RTK Query 한 방식으로 통일했습니다. 다크모드는 slice와 localStorage로 유지합니다.',
+      },
+      {
+        tech: 'React Router 6',
+        where: '메뉴 라우팅 · 탭 URL 동기화 · 404',
+        why: '탭 상태를 URL에 남기려고 useTabQuery를 만들었습니다.',
+      },
+      {
+        tech: 'Recharts 3',
+        where: '성장 예측 · 시장가 · 센서 · 수질 · 에너지 차트',
+        why: '어류 성장 곡선을 프런트에서 계산해 그려야 해서 도입했습니다.',
+      },
+      {
+        tech: 'better-react-mathjax',
+        where: '수질 모델 수식',
+        why: '시뮬레이션 모델의 수식을 그대로 보여 주려고 썼습니다.',
+      },
+      {
+        tech: 'Tailwind CSS 3 · @koast/ui',
+        where: '레이아웃 · 사내 Select · Button',
+        why: '사내 컴포넌트와 같은 색상 토큰을 쓰도록 Tailwind 설정에 @koast/ui를 포함했습니다.',
+      },
+      {
+        tech: 'lucide-react',
+        where: '내비게이션 · 버튼 아이콘',
+        why: 'fontawesome을 대신해 필요한 아이콘만 컴포넌트로 쓰려고 바꿨습니다.',
+      },
+      {
+        tech: 'Storybook 8',
+        where: '내비게이션바 · 정책 관리 화면',
+        why: 'mock API를 붙여 백엔드 없이 화면을 확인하려고 썼습니다.',
+      },
+    ],
+  },
 };

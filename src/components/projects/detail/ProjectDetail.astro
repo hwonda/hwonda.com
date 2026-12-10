@@ -1,0 +1,560 @@
+---
+import MarkdownContent from '@/components/common/MarkdownContent';
+import ImageCarouselWrapper from '@/components/projects/ImageCarouselWrapper';
+import type { ImageItem, Project } from '@/types/projects';
+
+interface Props {
+  project: Project;
+  basePath: '/fe' | '/pm';
+}
+
+const { project, basePath } = Astro.props;
+
+const listHref = `${basePath}/projects`;
+const points = (project.points ?? []).filter(
+  (point) => point.situation || point.task || point.action || point.result,
+);
+
+// 캐러셀에 넘길 전체 이미지: 썸네일 → 화면 이미지 → 고민 카드에 붙은 이미지 순서
+const screenImages: ImageItem[] = [
+  project.images.thumbnail,
+  ...(project.images.full ?? []),
+];
+let nextIndex = screenImages.length;
+const pointImageStart = points.map((point) => {
+  const start = nextIndex;
+  nextIndex += point.images?.length ?? 0;
+  return start;
+});
+const allImages: ImageItem[] = [
+  ...screenImages,
+  ...points.flatMap((point) => point.images ?? []),
+];
+
+const facts = [
+  project.period && {
+    value: project.period,
+    label: `${project.startTime} – ${project.endTime}`,
+  },
+  project.role && { value: project.role, label: '역할' },
+  project.team && { value: project.team, label: '팀' },
+].filter((fact): fact is { value: string; label: string } => Boolean(fact));
+
+const links = [
+  project.urls?.demo && { title: '서비스 열기', url: project.urls.demo },
+  project.urls?.github && {
+    title: 'GitHub 저장소',
+    url: project.urls.github,
+  },
+  ...(project.urls?.etc ?? []),
+].filter((link): link is { title: string; url: string } => Boolean(link));
+
+const band = 'px-4 py-10 sm:px-8 md:px-10 md:py-16 lg:px-20 xl:px-40';
+
+const retro = project.retro;
+const stackRows = retro?.stack ?? [];
+const decisions = retro?.decisions ?? [];
+
+const sections = [
+  { id: 'overview', label: '개요' },
+  stackRows.length > 0 && { id: 'stack', label: '쓴 기술' },
+  points.length > 0 && { id: 'points', label: '고민한 것' },
+  decisions.length > 0 && { id: 'decisions', label: '코드에서 내린 결정' },
+  { id: 'screens', label: '화면' },
+].filter((section): section is { id: string; label: string } =>
+  Boolean(section),
+);
+
+// 섹션 배경은 순서대로 번갈아 칠한다. 카드는 섹션 배경과 반대색을 쓴다.
+const isPanel = (id: string) =>
+  sections.findIndex((section) => section.id === id) % 2 === 1;
+const bandOf = (id: string) =>
+  `${band} scroll-mt-32 ${isPanel(id) ? 'bg-gray9' : ''}`;
+const cardOf = (id: string) => (isPanel(id) ? 'bg-background' : 'bg-gray9');
+
+// 왜 썼나: 문장이 끝날 때마다 줄을 바꾼다. 마침표 뒤에 공백이 올 때만 나눠서 1.120 같은 버전은 건드리지 않는다.
+const toSentences = (text: string) =>
+  text
+    .split(/(?<=[.!?])\s+/)
+    .map((sentence) => sentence.trim())
+    .filter(Boolean);
+
+const pointRows = [
+  { key: 'task', label: '해야 했던 일' },
+  { key: 'action', label: '한 일' },
+  { key: 'result', label: '결과' },
+] as const;
+---
+
+<article class="project-detail">
+  <header class="hero relative flex items-end overflow-hidden">
+    <img
+      src={project.images.thumbnail.url}
+      alt=""
+      class="absolute inset-0 h-full w-full object-cover object-top"
+    />
+    <div class="hero-scrim absolute inset-0"></div>
+    <div
+      class="relative w-full px-4 pt-28 pb-10 sm:px-8 md:px-10 md:pb-14 lg:px-20 xl:px-40"
+    >
+      <div class="max-w-[640px]">
+        <h1
+          class="font-paperlogy text-main mb-4 text-[clamp(2rem,5vw,3.25rem)] leading-[1.1] font-bold tracking-tight text-balance break-keep"
+        >
+          {project.title}
+        </h1>
+        <p class="text-sub max-w-[60ch] text-[17px] leading-relaxed break-keep">
+          {project.description.short}
+        </p>
+        {
+          facts.length > 0 && (
+            <dl class="mt-6 flex flex-wrap gap-x-9 gap-y-4">
+              {facts.map((fact) => (
+                <div class="flex flex-col-reverse">
+                  <dt class="text-gray1 text-sm">{fact.label}</dt>
+                  <dd class="text-main text-2xl font-semibold whitespace-nowrap">
+                    {fact.value}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          )
+        }
+      </div>
+    </div>
+  </header>
+
+  <nav
+    aria-label="목차"
+    class="toc bg-background border-gray8 z-40 flex items-center gap-1 overflow-x-auto border-b px-4 py-2 whitespace-nowrap sm:px-8 md:sticky md:px-10 lg:px-20 xl:px-40"
+  >
+    <a href={listHref} class="toc-link -ml-3">← 프로젝트 전체 보기</a>
+    <span class="bg-gray7 mx-2 h-4 w-px flex-none" aria-hidden="true"></span>
+    {
+      sections.map((section) => (
+        <a
+          href={`#${section.id}`}
+          class="toc-link"
+          data-toc-section={section.id}
+        >
+          {section.label}
+        </a>
+      ))
+    }
+  </nav>
+
+  <section id="overview" class={bandOf('overview')}>
+    <div class="grid gap-x-16 gap-y-10 lg:grid-cols-[minmax(0,1fr)_300px]">
+      <div>
+        <h2 class="section-title">프로젝트 개요</h2>
+        <div class="overview-body text-sub mt-5 leading-relaxed">
+          <MarkdownContent content={project.description.full} />
+        </div>
+      </div>
+
+      <aside class="flex flex-col gap-8 lg:pt-1">
+        {
+          project.techStack && project.techStack.length > 0 && (
+            <div>
+              <h3 class="text-gray1 mb-3 text-sm font-semibold">사용 스택</h3>
+              <ul class="flex flex-wrap gap-2">
+                {project.techStack.map((tech) => (
+                  <li>
+                    <a
+                      href={`${listHref}?stack=${encodeURIComponent(tech.toLowerCase())}`}
+                      class="border-gray7 text-sub hover:border-accent-2 hover:text-main block rounded-md border px-2.5 py-1 text-sm transition-colors"
+                    >
+                      {tech}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )
+        }
+        {
+          links.length > 0 && (
+            <div>
+              <h3 class="text-gray1 mb-3 text-sm font-semibold">바로 가기</h3>
+              <ul class="flex flex-wrap gap-2">
+                {links.map((link, index) => (
+                  <li>
+                    <a
+                      href={link.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      class={
+                        index === 0
+                          ? 'bg-accent-1 text-inverse hover:bg-accent-1/90 inline-block rounded-md px-3.5 py-2 text-sm font-bold whitespace-nowrap transition-colors'
+                          : 'border-gray6 text-main hover:bg-gray9 inline-block rounded-md border px-3.5 py-2 text-sm font-medium whitespace-nowrap transition-colors'
+                      }
+                    >
+                      {link.title}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )
+        }
+      </aside>
+    </div>
+  </section>
+
+  {
+    stackRows.length > 0 && (
+      <section id="stack" class={bandOf('stack')}>
+        <h2 class="section-title">사용한 기술</h2>
+        {retro?.stackIntro && <p class="section-sub">{retro.stackIntro}</p>}
+        <table class="stack">
+          <thead>
+            <tr>
+              <th>기술</th>
+              <th>어디에 썼나</th>
+              <th>왜 썼나</th>
+            </tr>
+          </thead>
+          <tbody>
+            {stackRows.map((row) => (
+              <tr>
+                <td data-l="기술">{row.tech}</td>
+                <td data-l="어디에 썼나">{row.where}</td>
+                <td data-l="왜 썼나">
+                  {toSentences(row.why).map((sentence) => (
+                    <span class="block">{sentence}</span>
+                  ))}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </section>
+    )
+  }
+
+  {
+    points.length > 0 && (
+      <section id="points" class={bandOf('points')}>
+        <h2 class="section-title">만들면서 고민한 것</h2>
+        <div class="mt-6 grid gap-5 min-[1100px]:grid-cols-2">
+          {points.map((point, pointIndex) => (
+            <article
+              class={`point-card border-gray8 rounded-xl border p-5 sm:p-6 ${cardOf('points')}`}
+            >
+              {point.situation && (
+                <div class="point-lead text-main text-[17px] leading-snug font-semibold break-keep">
+                  <MarkdownContent content={point.situation.trim()} />
+                </div>
+              )}
+              <dl class="mt-4 grid gap-x-5 gap-y-3 sm:grid-cols-[5.5rem_minmax(0,1fr)]">
+                {pointRows.map(
+                  (row) =>
+                    point[row.key] && (
+                      <>
+                        <dt class="text-gray2 pt-px text-sm">{row.label}</dt>
+                        <dd
+                          class={`point-body text-[15px] leading-relaxed break-keep ${row.key === 'result' ? 'text-main' : 'text-gray1'}`}
+                        >
+                          <MarkdownContent content={point[row.key]!.trim()} />
+                        </dd>
+                      </>
+                    ),
+                )}
+              </dl>
+              {point.images && point.images.length > 0 && (
+                <ul class="mt-5 grid grid-cols-3 gap-2">
+                  {point.images.map((image, imageIndex) => (
+                    <li>
+                      <button
+                        type="button"
+                        class="image-gallery shot block w-full"
+                        data-image-index={
+                          pointImageStart[pointIndex] + imageIndex
+                        }
+                        aria-label={`${image.caption || '관련 이미지'} 크게 보기`}
+                      >
+                        <img
+                          src={image.url}
+                          alt={image.caption || ''}
+                          loading="lazy"
+                          class="aspect-video w-full object-cover"
+                        />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </article>
+          ))}
+        </div>
+      </section>
+    )
+  }
+
+  {
+    decisions.length > 0 && (
+      <section id="decisions" class={bandOf('decisions')}>
+        <h2 class="section-title">코드에서 내린 결정</h2>
+        <p class="section-sub">
+          {retro?.decisionsIntro ??
+            '카드마다 회색 글씨는 해당 커밋과 코드이고, 그 아래는 그렇게 만든 이유입니다.'}
+        </p>
+        <div class="grid gap-5 min-[1100px]:grid-cols-2">
+          {decisions.map((decision) => (
+            <article
+              class={`border-gray8 rounded-xl border p-5 sm:p-6 ${cardOf('decisions')}`}
+            >
+              <h3 class="text-main text-lg leading-snug font-semibold break-keep">
+                {decision.title}
+              </h3>
+              <p class="text-gray2 mt-2 text-sm leading-relaxed break-keep">
+                {decision.evidence}
+              </p>
+              <p class="text-sub mt-3 text-[15px] leading-relaxed break-keep">
+                {decision.body}
+              </p>
+            </article>
+          ))}
+        </div>
+      </section>
+    )
+  }
+
+  <section id="screens" class={bandOf('screens')}>
+    <h2 class="section-title">화면</h2>
+    <p class="section-sub">이미지를 누르면 크게 볼 수 있습니다.</p>
+    <ul class="grid grid-cols-2 gap-x-3 gap-y-5 lg:grid-cols-3">
+      {
+        screenImages.map((image, index) => (
+          <li>
+            <button
+              type="button"
+              class="image-gallery shot block w-full"
+              data-image-index={index}
+              aria-label={`${image.caption || `${project.title} 화면 ${index + 1}`} 크게 보기`}
+            >
+              <img
+                src={image.url}
+                alt={image.caption || `${project.title} 화면 ${index + 1}`}
+                loading={index < 3 ? 'eager' : 'lazy'}
+                class="aspect-video w-full object-cover"
+              />
+            </button>
+            {image.caption && (
+              <p class="text-gray1 mt-2 text-sm">{image.caption}</p>
+            )}
+          </li>
+        ))
+      }
+    </ul>
+  </section>
+</article>
+
+<ImageCarouselWrapper client:load images={allImages} />
+
+<style>
+  .hero {
+    min-height: min(78svh, 640px);
+  }
+
+  /* 위쪽은 헤더 메뉴가 읽히게, 왼쪽 글자 영역은 어둡게, 오른쪽은 화면이 보이게. 아래쪽은 배경색으로 이어지게 한다. */
+  .hero-scrim {
+    background:
+      linear-gradient(180deg, rgb(20 20 20 / 0.88) 0%, rgb(20 20 20 / 0) 24%),
+      linear-gradient(0deg, rgb(20 20 20 / 0.96) 0%, rgb(20 20 20 / 0) 42%),
+      linear-gradient(
+        90deg,
+        rgb(20 20 20 / 0.95) 0%,
+        rgb(20 20 20 / 0.82) 38%,
+        rgb(20 20 20 / 0.35) 100%
+      );
+  }
+
+  @media (max-width: 640px) {
+    .hero-scrim {
+      background: linear-gradient(
+        0deg,
+        rgb(20 20 20 / 0.98) 0%,
+        rgb(20 20 20 / 0.9) 55%,
+        rgb(20 20 20 / 0.6) 100%
+      );
+    }
+  }
+
+  /* 고정 헤더 바로 아래에 붙는다. */
+  .toc {
+    top: 68px;
+  }
+
+  .toc-link {
+    flex: none;
+    padding: 0.5rem 0.75rem;
+    border-radius: 0.5rem;
+    font-size: 0.875rem;
+    color: var(--gray-2);
+    transition: color 0.25s ease;
+  }
+
+  .toc-link:hover {
+    color: var(--text-main-color);
+  }
+
+  .toc-link:focus-visible {
+    color: var(--text-main-color);
+    outline: 2px solid var(--secondary-color);
+    outline-offset: -2px;
+  }
+
+  /* 지금 화면에 보이는 섹션: 아래 스크립트가 aria-current를 붙인다. */
+  .toc-link[aria-current='true'] {
+    color: var(--primary-color);
+  }
+
+  /* 목차를 눌렀을 때 고정 헤더(68px)와 목차 줄에 가려지지 않게 섹션 위쪽을 비운다. */
+  :global(html) {
+    scroll-behavior: smooth;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    :global(html) {
+      scroll-behavior: auto;
+    }
+
+    .toc-link {
+      transition: none;
+    }
+  }
+
+  section[id] {
+    scroll-margin-top: 76px;
+  }
+
+  @media (min-width: 768px) {
+    section[id] {
+      scroll-margin-top: 124px;
+    }
+  }
+
+  .section-title {
+    font-family: var(--font-paperlogy);
+    font-size: 1.75rem;
+    font-weight: 700;
+    line-height: 1.2;
+    letter-spacing: -0.01em;
+    color: var(--text-main-color);
+  }
+
+  .section-sub {
+    margin: 0.5rem 0 1.5rem;
+    color: var(--gray-1);
+    word-break: keep-all;
+  }
+
+  .stack {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.9375rem;
+  }
+
+  .stack th,
+  .stack td {
+    padding: 0.75rem 1rem 0.75rem 0;
+    border-bottom: 1px solid var(--gray-8);
+    text-align: left;
+    vertical-align: top;
+    line-height: 1.6;
+    word-break: keep-all;
+  }
+
+  .stack th {
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--gray-1);
+  }
+
+  .stack td {
+    color: var(--text-sub-color);
+  }
+
+  .stack td:first-child {
+    font-weight: 600;
+    color: var(--text-main-color);
+    white-space: nowrap;
+  }
+
+  /* 어디에 썼나: 넓은 화면에서는 한 줄로 두고, 남는 폭은 왜 썼나 칸이 쓴다. */
+  @media (min-width: 1024px) {
+    .stack th:nth-child(2),
+    .stack td:nth-child(2) {
+      white-space: nowrap;
+      padding-right: 2rem;
+    }
+  }
+
+  @media (max-width: 640px) {
+    .stack thead {
+      display: none;
+    }
+
+    .stack tr {
+      display: grid;
+      padding-block: 0.625rem;
+      border-bottom: 1px solid var(--gray-8);
+    }
+
+    .stack td {
+      padding: 0.2rem 0;
+      border: 0;
+      white-space: normal;
+    }
+
+    .stack td:not(:first-child)::before {
+      content: attr(data-l);
+      display: block;
+      font-size: 0.8125rem;
+      color: var(--gray-2);
+    }
+  }
+
+  .shot {
+    overflow: hidden;
+    border: 1px solid var(--gray-8);
+    border-radius: 0.5rem;
+    cursor: zoom-in;
+  }
+
+  .shot:hover,
+  .shot:focus-visible {
+    border-color: var(--secondary-color);
+    outline: none;
+  }
+
+  /* 한글이 낱말 중간에서 끊기지 않게 한다. */
+  .project-detail :global(.prose .break-all) {
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+  }
+
+  /* 카드 안의 마크다운은 카드의 글자 크기와 색을 따른다. */
+  .point-lead :global(.prose),
+  .point-body :global(.prose) {
+    font-size: inherit;
+    line-height: inherit;
+    color: inherit;
+  }
+
+  .point-lead :global(.prose p),
+  .point-lead :global(.prose span),
+  .point-body :global(.prose p),
+  .point-body :global(.prose span),
+  .point-body :global(.prose li) {
+    margin: 0;
+    color: inherit;
+    line-height: inherit;
+    word-break: keep-all;
+  }
+</style>
+
+<script>
+  import './tocSpy';
+</script>

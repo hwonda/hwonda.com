@@ -37,4 +37,45 @@ RTK Query를 사용하여 데이터의 효율적인 상태 관리 및 서버와�
     'Jira',
     'Git',
   ],
+  retro: {
+    stackIntro:
+      'frontend의 package.json과 제가 작업한 모달 코드의 실제 import를 기준으로 정리했습니다.',
+    stack: [
+      {
+        tech: 'React 18 · TypeScript 5',
+        where: '상세 · 등록 · 수정 · 이력 · 검색 모달',
+        why: '모달과 버튼을 컴포넌트로 재사용하려고 썼습니다.',
+      },
+      {
+        tech: 'Vite 5',
+        where: '개발 서버 · 빌드',
+        why: '백엔드 연결 여부를 스크립트로 나눠 실행할 수 있게 했습니다.',
+      },
+      {
+        tech: 'Redux Toolkit',
+        where: '모달 열림 · 모달 간 데이터',
+        why: '모달 안에서 검색 모달을 열고 고른 값을 이전 모달로 돌려주는 흐름을 전역 상태로 처리하려고 썼습니다.',
+      },
+      {
+        tech: 'RTK Query',
+        where: '상세 조회 · 검색 · 등록 · 수정 API',
+        why: '요청과 로딩 상태를 훅 하나로 다룰 수 있어서 썼습니다.',
+      },
+      {
+        tech: 'Tailwind CSS 3 · eslint-plugin-tailwindcss',
+        where: '모달 · 테이블 · 페이지네이션',
+        why: '클래스 순서를 린트로 맞추려고 플러그인을 직접 설치했습니다.',
+      },
+      {
+        tech: 'Emotion',
+        where: '버튼 · 셀렉트 박스 스타일',
+        why: 'Tailwind 클래스로 다루기 어려운 컴포넌트 스타일에 같이 썼습니다.',
+      },
+      {
+        tech: 'react-i18next',
+        where: '언어 전환 · 번역 파일',
+        why: '한국어와 영어를 같이 지원하려고 넣었습니다.',
+      },
+    ],
+  },
 };

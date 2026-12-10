@@ -10,6 +10,13 @@ export default defineConfig({
   redirects: {
     '/': '/fe',
     '/tpm': '/fe',
+    // 기상청 2023 · 2024 · 2025를 한 프로젝트(mmis)로 합치면서 예전 주소를 옮긴다
+    '/fe/projects/mmis-2023': '/fe/projects/mmis',
+    '/fe/projects/mmis-2024': '/fe/projects/mmis',
+    '/fe/projects/mmis2025': '/fe/projects/mmis',
+    '/pm/projects/mmis-2023': '/pm/projects/mmis',
+    '/pm/projects/mmis-2024': '/pm/projects/mmis',
+    '/pm/projects/mmis2025': '/pm/projects/mmis',
   },
   integrations: [
     react(),

@@ -88,7 +88,15 @@ const siteURL = Astro.site || 'https://www.hwonda.com/';
   </head>
   <body class="min-h-screen overflow-x-hidden">
     <main class="container min-h-screen min-w-screen">
-        {basePath && <Header client:load basePath={basePath} />}
+      {
+        basePath && (
+          <Header
+            client:load
+            basePath={basePath}
+            currentPath={Astro.url.pathname}
+          />
+        )
+      }
       <slot />
     </main>
   </body><footer>

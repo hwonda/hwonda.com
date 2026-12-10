@@ -90,4 +90,50 @@ export const aquaFarm2023: Project = {
   role: 'Frontend',
   team: 'Koast',
   techStack: ['Vue.js', 'Vuex', 'Axios', 'CSS', 'Git', 'Swagger'],
+  retro: {
+    stackIntro:
+      'feed-research-center user-vue의 package.json과 제가 맡은 캘린더, 이력관리, 사육정보 화면의 import를 기준으로 정리했습니다. 설치만 돼 있고 쓰지 않는 패키지는 뺐습니다.',
+    stack: [
+      {
+        tech: 'Vue 2.7 · Vue Router 3',
+        where: '캘린더 · 이력관리 · 사육정보 화면',
+        why: '기존 스마트양식장 Vue 앱 구조를 이어받은 프로젝트였습니다.',
+      },
+      {
+        tech: 'Vuex 3',
+        where: '조회 조건 · 페이징 · API 결과',
+        why: '모달과 목록 화면이 같은 상태를 써야 해서 화면별 store 모듈로 나눴습니다.',
+      },
+      {
+        tech: 'Axios',
+        where: '일정 CRUD · 이력 조회 · 알림 상태 변경',
+        why: 'Vuex action 안에서 직접 호출하는 방식이 앱 전체의 기존 패턴이었습니다.',
+      },
+      {
+        tech: 'vue-cal',
+        where: '일 · 주 · 월 달력 · 일정 표시',
+        why: '일정 추가, 변경, 삭제와 사료공급 일정을 달력 위에 그려야 해서 직접 도입했습니다.',
+      },
+      {
+        tech: 'flatpickr · vue2-timepicker',
+        where: '일정 · 이력 검색 날짜 입력',
+        why: '날짜 검색 검증과 일정 시간 입력이 필요했습니다.',
+      },
+      {
+        tech: 'VeeValidate 3',
+        where: '모달 필수값 검사',
+        why: '필수 항목 표시와 저장 불가 처리를 한 방식으로 묶으려고 썼습니다.',
+      },
+      {
+        tech: 'Element UI · BootstrapVue',
+        where: '사육정보 표 · 레이아웃 그리드',
+        why: '기존 화면이 두 라이브러리로 짜여 있어 같은 컴포넌트로 맞췄습니다.',
+      },
+      {
+        tech: 'vue-toast-notification · moment',
+        where: '안내 토스트 · 날짜 형식',
+        why: '저장, 확인 완료 같은 결과를 바로 알려 주고 수정 시각을 한국 시각으로 보여 주려고 썼습니다.',
+      },
+    ],
+  },
 };
