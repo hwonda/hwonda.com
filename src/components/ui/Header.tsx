@@ -4,9 +4,17 @@ import { getNavLinks } from '@/constants/common/navLinks';
 
 interface HeaderProps {
   basePath: '/fe' | '/pm';
+  currentPath?: string;
 }
 
-export default function Header({ basePath }: HeaderProps) {
+// 지금 보고 있는 페이지가 이 메뉴에 속하는지. 하위 페이지(/fe/projects/mmis 등)도 포함한다.
+const isActivePath = (href: string, currentPath: string) => {
+  if (href.startsWith('http')) return false;
+  const path = currentPath.replace(/\/+$/, '');
+  return path === href || path.startsWith(`${href}/`);
+};
+
+export default function Header({ basePath, currentPath = '' }: HeaderProps) {
   const [isScrolled, setIsScrolled] = useState(false);
   const navLinks = getNavLinks(basePath);
 
@@ -54,13 +62,15 @@ export default function Header({ basePath }: HeaderProps) {
         {/* 네비게이션 */}
         <nav className="relative z-10 flex items-center gap-2 text-sm sm:text-base">
           {navLinks.map((link) => {
-            const linkClass = `color-sub rounded-full px-1.5 py-1.5 transition-all duration-300 sm:px-3 ${link.hoverClass}`;
+            const isActive = isActivePath(link.href, currentPath);
+            const linkClass = `rounded-full px-1.5 py-1.5 transition-all duration-300 sm:px-3 ${link.hoverClass} ${isActive ? 'text-accent-1' : 'text-sub hover:text-main'}`;
 
             return (
               <a
                 key={link.href}
                 href={link.href}
                 className={linkClass}
+                aria-current={isActive ? 'page' : undefined}
                 aria-label={`${link.label}${link.labelFull || ''} 페이지로 이동`}
                 {...(link.isExternal && {
                   target: '_blank',
