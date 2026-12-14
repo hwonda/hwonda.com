@@ -13,6 +13,7 @@ interface Props {
   image?: string;
   canonicalURL?: string;
   basePath?: '/fe' | '/pm';
+  noindex?: boolean; // 검색에 잡히면 안 되는 페이지
 }
 
 const {
@@ -21,6 +22,7 @@ const {
   image = '/images/og-image.png',
   canonicalURL = new URL(Astro.url.pathname, Astro.site),
   basePath,
+  noindex = false,
 } = Astro.props;
 
 const siteURL = Astro.site || 'https://www.hwonda.com/';
@@ -37,7 +39,10 @@ const siteURL = Astro.site || 'https://www.hwonda.com/';
       name="keywords"
       content="주다훤, 포트폴리오, 프론트엔드, 개발자, React, Astro, TypeScript, 웹개발, 프론트엔드 개발자"
     />
-    <meta name="robots" content="index, follow" />
+    <meta
+      name="robots"
+      content={noindex ? 'noindex, nofollow' : 'index, follow'}
+    />
     <meta name="theme-color" content="#ffffff" />
     <link rel="canonical" href={canonicalURL} />
 

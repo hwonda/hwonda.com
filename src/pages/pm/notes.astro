@@ -1,0 +1,23 @@
+---
+import NotesPage from '@/components/notes/NotesPage';
+import Layout from '@/layouts/Layout.astro';
+
+// 비공개 페이지: 주소의 ?k= 값이 맞아야 내용이 풀린다. 검색과 sitemap에서 뺀다.
+---
+
+<Layout
+  title="주다훤 포트폴리오"
+  canonicalURL={new URL('/pm', Astro.site).toString()}
+  basePath="/pm"
+  noindex
+>
+  <NotesPage client:only="react" />
+</Layout>
+
+<style is:global>
+  /* 한글이 낱말 중간에서 끊기지 않게 한다. */
+  .notes .prose .break-all {
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+  }
+</style>

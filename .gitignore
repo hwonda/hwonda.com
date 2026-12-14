@@ -13,6 +13,9 @@ yarn-error.log*
 pnpm-debug.log*
 
 
+# 비공개 경험 분해 원문 (암호문만 src/data/notes.enc.json으로 올린다)
+private/
+
 # environment variables
 .env
 .env.production

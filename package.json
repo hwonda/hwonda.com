@@ -7,6 +7,7 @@
     "build": "astro build && node src/scripts/updateSitemapIndex.js",
     "preview": "astro preview",
     "astro": "astro",
+    "notes": "node scripts/notes.mjs",
     "lint": "eslint --ext .js,.ts,.jsx,.tsx,.astro src/",
     "lint:fix": "eslint --fix --ext .js,.ts,.jsx,.tsx,.astro src/",
     "format": "prettier --write \"src/**/*.{js,ts,jsx,tsx,astro,css,scss}\""
