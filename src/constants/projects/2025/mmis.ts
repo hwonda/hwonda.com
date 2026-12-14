@@ -1,4 +1,3 @@
-import { blobUrl } from '@/constants/common';
 import type { Project } from '@/types/projects';
 
 // 기상청 2023 · 2024 · 2025 사업을 한 프로젝트로 합친 것
@@ -42,14 +41,10 @@ export const mmis: Project = {
     // 2025 · 대국민 서비스 UI/UX 개선
     {
       images: [
-        { url: `${blobUrl}/projects/mmis-2025/asis.webp`, caption: '기존 UI' },
         {
-          url: `${blobUrl}/projects/mmis-2025/tobe.webp`,
-          caption: '신규 UI(고객사 컨펌 완료된 디자인 시안)',
-        },
-        {
-          url: `${blobUrl}/projects/mmis-2025/production.webp`,
-          caption: '개편 후 서비스 화면',
+          url: '/projects/mmis/redesign.svg',
+          mobileUrl: '/projects/mmis/redesign-m.svg',
+          caption: '다시 설계한 세 곳 (와이어프레임)',
         },
       ],
       situation: `
@@ -68,17 +63,9 @@ export const mmis: Project = {
     {
       images: [
         {
-          url: `${blobUrl}/projects/mmis-2025/point2-1.webp`,
-          caption:
-            '기존 PC/Mobile의 모든 화면을 사용자 흐름에 맞게 나열(문제 파악)',
-        },
-        {
-          url: `${blobUrl}/projects/mmis-2025/3.webp`,
-          caption: 'PC/Mobile UI 불일치 개선안',
-        },
-        {
-          url: `${blobUrl}/projects/mmis-2025/4.webp`,
-          caption: '범례 UI 개선안',
+          url: '/projects/mmis/unify.svg',
+          mobileUrl: '/projects/mmis/unify-m.svg',
+          caption: 'PC와 Mobile을 한 기준으로 (구조도)',
         },
       ],
       situation: `
@@ -97,8 +84,9 @@ export const mmis: Project = {
     {
       images: [
         {
-          url: `${blobUrl}/projects/mmis-2025/point3-1.webp`,
-          caption: '기존에 사용한 메뉴별 범례 정리(메뉴-범례 이미지 매핑)',
+          url: '/projects/mmis/modular.svg',
+          mobileUrl: '/projects/mmis/modular-m.svg',
+          caption: '2,000줄 컴포넌트를 기능 단위로 (구조도)',
         },
       ],
       situation: `2025 · 2,000라인 이상 단일 메서드 구조의 컴포넌트로 수정/기능 추가 난이도 높음`,
@@ -115,16 +103,9 @@ export const mmis: Project = {
     {
       images: [
         {
-          url: `${blobUrl}/projects/mmis-2025/point4-1.webp`,
-          caption: '기상청 실무진과 의사결정 과정(시안 제출 메일)',
-        },
-        {
-          url: `${blobUrl}/projects/mmis-2025/point4-2.webp`,
-          caption: 'Figma 기반 UI/UX 디자인 시안',
-        },
-        {
-          url: `${blobUrl}/projects/mmis-2025/point4-3.webp`,
-          caption: 'Gitlab MR',
+          url: '/projects/mmis/decision.svg',
+          mobileUrl: '/projects/mmis/decision-m.svg',
+          caption: '2개월 안에 끝내기 위한 진행 방식 (구조도)',
         },
       ],
       situation: `
@@ -142,6 +123,13 @@ export const mmis: Project = {
     },
     // 2024 · 모바일 랜딩페이지 개발
     {
+      images: [
+        {
+          url: '/projects/mmis/mobile-landing.svg',
+          mobileUrl: '/projects/mmis/mobile-landing-m.svg',
+          caption: '모바일 랜딩페이지 (와이어프레임)',
+        },
+      ],
       situation: `
       2024 · 기존 서비스가 PC 중심 구조라 모바일에서 주요 기상 정보에 빠르게 접근하기 어려운 문제 존재
       `,
@@ -156,6 +144,13 @@ export const mmis: Project = {
       `,
     },
     {
+      images: [
+        {
+          url: '/projects/mmis/timeslider.svg',
+          mobileUrl: '/projects/mmis/timeslider-m.svg',
+          caption: '타임슬라이더의 요청 줄이기 (구조도)',
+        },
+      ],
       situation: `
       2024 · 시간대별 기상 데이터 조회 시 잦은 API 요청으로 인터랙션 끊김 발생
       `,
@@ -185,6 +180,13 @@ export const mmis: Project = {
     },
     // 2023 · 외주 개발에서 사내 개발로 전환
     {
+      images: [
+        {
+          url: '/projects/mmis/refactor.svg',
+          mobileUrl: '/projects/mmis/refactor-m.svg',
+          caption: '넘겨받은 코드 정리 (구조도)',
+        },
+      ],
       situation: `
       2023 · 외주 개발 과정에서 \`any\` 타입 남용과 대형 컴포넌트 구조로 코드 중복 및 유지보수 난이도 증가
       `,
@@ -199,6 +201,13 @@ export const mmis: Project = {
       `,
     },
     {
+      images: [
+        {
+          url: '/projects/mmis/map.svg',
+          mobileUrl: '/projects/mmis/map-m.svg',
+          caption: '좌표 500개를 그리는 지도 (구조도)',
+        },
+      ],
       situation: `
       2023 · 약 500개 좌표 데이터 지도 렌더링 시 초기 로딩과 인터랙션 성능 저하 발생
       `,
@@ -213,6 +222,13 @@ export const mmis: Project = {
       `,
     },
     {
+      images: [
+        {
+          url: '/projects/mmis/process.svg',
+          mobileUrl: '/projects/mmis/process-m.svg',
+          caption: '협업 방식과 버그 정리 (구조도)',
+        },
+      ],
       situation: `
       2023 · PR 기반 협업 부재와 누적 버그로 코드 관리 품질과 서비스 안정성 저하
       `,
@@ -228,43 +244,23 @@ export const mmis: Project = {
     },
   ],
   images: {
-    thumbnail: { url: `${blobUrl}/projects/mmis-2025/thumbnail.webp` },
+    thumbnail: { url: '/projects/mmis/thumbnail.svg' },
     full: [
       {
-        url: `${blobUrl}/projects/mmis-2025/0.webp`,
-        caption: '2025 프로젝트 개요',
-      },
-      { url: `${blobUrl}/projects/mmis-2025/1.webp` },
-      {
-        url: `${blobUrl}/projects/mmis-2025/2.webp`,
-        caption: '2025 UI/UX 주요 개선 사항',
+        url: '/projects/mmis/overview.svg',
+        mobileUrl: '/projects/mmis/overview-m.svg',
+        caption: '3년 동안 맡은 일 (구조도)',
       },
       {
-        url: `${blobUrl}/projects/mmis-2025/3.webp`,
-        caption: '2025 PC/Mobile UI 불일치 개선안',
+        url: '/projects/mmis/redesign.svg',
+        mobileUrl: '/projects/mmis/redesign-m.svg',
+        caption: '2025 다시 설계한 세 곳 (와이어프레임)',
       },
       {
-        url: `${blobUrl}/projects/mmis-2025/4.webp`,
-        caption: '2025 범례 UI 개선안',
+        url: '/projects/mmis/mobile-landing.svg',
+        mobileUrl: '/projects/mmis/mobile-landing-m.svg',
+        caption: '2024 모바일 랜딩페이지 (와이어프레임)',
       },
-      {
-        url: `${blobUrl}/projects/mmis-2025/5.webp`,
-        caption: '2025 조회 UI 개선안',
-      },
-      {
-        url: `${blobUrl}/projects/mmis-2025/6.webp`,
-        caption: '2025 팝업 UI 개선안',
-      },
-      {
-        url: `${blobUrl}/projects/mmis-2025/production.webp`,
-        caption: '2025 개편 후 서비스 화면',
-      },
-      { url: '/projects/mmis-2024/1.webp', caption: '2024 모바일 랜딩페이지' },
-      { url: '/projects/mmis-2024/2.webp', caption: '2024 모바일 랜딩페이지' },
-      { url: '/projects/mmis-2024/3.webp', caption: '2024 모바일 랜딩페이지' },
-      { url: '/projects/mmis-2024/4.webp', caption: '2024 모바일 랜딩페이지' },
-      { url: '/projects/mmis-2023/1.webp', caption: '2023 서비스 화면' },
-      { url: '/projects/mmis-2023/2.webp', caption: '2023 서비스 화면' },
     ],
   },
   urls: {
