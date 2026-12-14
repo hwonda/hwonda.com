@@ -10,6 +10,8 @@ interface Description {
 
 export interface ImageItem {
   url: string;
+  // 휴대폰 폭에서 대신 보여 줄 세로로 긴 그림. 글자가 작은 구조도에 쓴다.
+  mobileUrl?: string;
   caption?: string;
 }
 
@@ -32,6 +34,7 @@ interface Urls {
 export interface ProjectPoints {
   situation?: string;
   task?: string;
+  decision?: string; // 판단: 어떤 대안이 있었고 왜 이쪽을 골랐는지
   action?: string;
   result?: string;
   images?: ImageItem[];
@@ -67,6 +70,12 @@ export interface ProjectRetro {
   decisions?: RetroDecision[];
 }
 
+// 프로젝트를 끝내고 돌아본 것. 상세 페이지의 회고 섹션에 나온다.
+export interface ProjectReview {
+  title: string;
+  body: string;
+}
+
 export interface Project {
   id: string;
   title: string;
@@ -83,4 +92,5 @@ export interface Project {
   techStack?: string[];
   inProgress?: boolean;
   retro?: ProjectRetro;
+  review?: ProjectReview[];
 }

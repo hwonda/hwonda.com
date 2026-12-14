@@ -12,7 +12,12 @@ const { project, basePath } = Astro.props;
 
 const listHref = `${basePath}/projects`;
 const points = (project.points ?? []).filter(
-  (point) => point.situation || point.task || point.action || point.result,
+  (point) =>
+    point.situation ||
+    point.task ||
+    point.decision ||
+    point.action ||
+    point.result,
 );
 
 // 캐러셀에 넘길 전체 이미지: 썸네일 → 화면 이미지 → 고민 카드에 붙은 이미지 순서
@@ -54,12 +59,14 @@ const band = 'px-4 py-10 sm:px-8 md:px-10 md:py-16 lg:px-20 xl:px-40';
 const retro = project.retro;
 const stackRows = retro?.stack ?? [];
 const decisions = retro?.decisions ?? [];
+const reviews = project.review ?? [];
 
 const sections = [
   { id: 'overview', label: '개요' },
   stackRows.length > 0 && { id: 'stack', label: '쓴 기술' },
   points.length > 0 && { id: 'points', label: '고민한 것' },
   decisions.length > 0 && { id: 'decisions', label: '코드에서 내린 결정' },
+  reviews.length > 0 && { id: 'review', label: '회고' },
   { id: 'screens', label: '화면' },
 ].filter((section): section is { id: string; label: string } =>
   Boolean(section),
@@ -81,6 +88,7 @@ const toSentences = (text: string) =>
 
 const pointRows = [
   { key: 'task', label: '해야 했던 일' },
+  { key: 'decision', label: '판단' },
   { key: 'action', label: '한 일' },
   { key: 'result', label: '결과' },
 ] as const;
@@ -262,7 +270,13 @@ const pointRows = [
                 )}
               </dl>
               {point.images && point.images.length > 0 && (
-                <ul class="mt-5 grid grid-cols-3 gap-2">
+                <ul
+                  class={
+                    point.images.some((image) => image.mobileUrl)
+                      ? 'mt-5 grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-2'
+                      : 'mt-5 grid grid-cols-3 gap-2'
+                  }
+                >
                   {point.images.map((image, imageIndex) => (
                     <li>
                       <button
@@ -271,14 +285,27 @@ const pointRows = [
                         data-image-index={
                           pointImageStart[pointIndex] + imageIndex
                         }
+                        data-has-mobile={image.mobileUrl ? 'true' : undefined}
                         aria-label={`${image.caption || '관련 이미지'} 크게 보기`}
                       >
-                        <img
-                          src={image.url}
-                          alt={image.caption || ''}
-                          loading="lazy"
-                          class="aspect-video w-full object-cover"
-                        />
+                        <picture>
+                          {image.mobileUrl && (
+                            <source
+                              media="(max-width: 639px)"
+                              srcset={image.mobileUrl}
+                            />
+                          )}
+                          <img
+                            src={image.url}
+                            alt={image.caption || ''}
+                            loading="lazy"
+                            class={
+                              image.mobileUrl
+                                ? 'h-auto w-full sm:aspect-video sm:object-cover'
+                                : 'aspect-video w-full object-cover'
+                            }
+                          />
+                        </picture>
                       </button>
                     </li>
                   ))}
@@ -320,10 +347,39 @@ const pointRows = [
     )
   }
 
+  {
+    reviews.length > 0 && (
+      <section id="review" class={bandOf('review')}>
+        <h2 class="section-title">회고</h2>
+        <p class="section-sub">
+          끝내고 돌아보니 달랐던 것과, 다시 한다면 다르게 할 것입니다.
+        </p>
+        <div class="grid gap-5 min-[1100px]:grid-cols-2">
+          {reviews.map((review) => (
+            <article
+              class={`border-gray8 rounded-xl border p-5 sm:p-6 ${cardOf('review')}`}
+            >
+              <h3 class="text-main text-lg leading-snug font-semibold break-keep">
+                {review.title}
+              </h3>
+              <p class="text-sub mt-3 text-[15px] leading-relaxed break-keep">
+                {review.body}
+              </p>
+            </article>
+          ))}
+        </div>
+      </section>
+    )
+  }
+
   <section id="screens" class={bandOf('screens')}>
     <h2 class="section-title">화면</h2>
     <p class="section-sub">이미지를 누르면 크게 볼 수 있습니다.</p>
-    <ul class="grid grid-cols-2 gap-x-3 gap-y-5 lg:grid-cols-3">
+    <ul
+      class={screenImages.some((image) => image.mobileUrl)
+        ? 'grid grid-cols-1 gap-x-3 gap-y-5 sm:grid-cols-2 lg:grid-cols-3'
+        : 'grid grid-cols-2 gap-x-3 gap-y-5 lg:grid-cols-3'}
+    >
       {
         screenImages.map((image, index) => (
           <li>
@@ -331,14 +387,24 @@ const pointRows = [
               type="button"
               class="image-gallery shot block w-full"
               data-image-index={index}
+              data-has-mobile={image.mobileUrl ? 'true' : undefined}
               aria-label={`${image.caption || `${project.title} 화면 ${index + 1}`} 크게 보기`}
             >
-              <img
-                src={image.url}
-                alt={image.caption || `${project.title} 화면 ${index + 1}`}
-                loading={index < 3 ? 'eager' : 'lazy'}
-                class="aspect-video w-full object-cover"
-              />
+              <picture>
+                {image.mobileUrl && (
+                  <source media="(max-width: 639px)" srcset={image.mobileUrl} />
+                )}
+                <img
+                  src={image.url}
+                  alt={image.caption || `${project.title} 화면 ${index + 1}`}
+                  loading={index < 3 ? 'eager' : 'lazy'}
+                  class={
+                    image.mobileUrl
+                      ? 'h-auto w-full sm:aspect-video sm:object-cover'
+                      : 'aspect-video w-full object-cover'
+                  }
+                />
+              </picture>
             </button>
             {image.caption && (
               <p class="text-gray1 mt-2 text-sm">{image.caption}</p>

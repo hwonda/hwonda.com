@@ -18,6 +18,13 @@ const ImageCarouselWrapper = ({ images }: ImageCarouselWrapperProps) => {
 
     const handleImageClick = (e: Event) => {
       const container = e.currentTarget as HTMLElement;
+      // 휴대폰용 그림이 따로 있으면 본문에서 이미 읽을 수 있는 크기라 크게 보기를 열지 않는다
+      if (
+        container.dataset.hasMobile === 'true' &&
+        window.matchMedia('(max-width: 639px)').matches
+      ) {
+        return;
+      }
       const index = parseInt(
         container.getAttribute('data-image-index') || '0',
         10,
