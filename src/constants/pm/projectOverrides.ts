@@ -16,7 +16,7 @@ export const projectOverrides: ProjectOverride[] = [
     role: '1인 주도 개발',
   },
   {
-    id: 'aqua-farm-2025',
+    id: 'aqua-farm',
     role: 'PM · UI/UX · Frontend',
   },
   {

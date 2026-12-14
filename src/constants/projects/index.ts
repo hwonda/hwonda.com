@@ -3,12 +3,17 @@ import type { YearProjects } from '@/types/projects';
 import { projects2023 } from './2023';
 import { projects2024 } from './2024';
 import { projects2025 } from './2025';
+import { projects2026 } from './2026';
 import { sideProjects } from './side';
 
 export const projectsData: YearProjects[] = [
   {
     year: '사이드',
     projects: sideProjects,
+  },
+  {
+    year: '2026년',
+    projects: projects2026,
   },
   {
     year: '2025년',

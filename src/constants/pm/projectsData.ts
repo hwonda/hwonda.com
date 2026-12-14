@@ -3,6 +3,7 @@ import { mergeProjectsWithOverrides } from '@/utils/projectUtils';
 
 import { pmProjects2024 } from '../projects/2024';
 import { pmProjects2025 } from '../projects/2025';
+import { pmProjects2026 } from '../projects/2026';
 import { pmSideProjects } from '../projects/side';
 import { projectOverrides } from './projectOverrides';
 
@@ -11,6 +12,10 @@ const baseProjectsData: YearProjects[] = [
   {
     year: '사이드',
     projects: pmSideProjects,
+  },
+  {
+    year: '2026년',
+    projects: pmProjects2026,
   },
   {
     year: '2025년',

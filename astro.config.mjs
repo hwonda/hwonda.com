@@ -17,11 +17,17 @@ export default defineConfig({
     '/pm/projects/mmis-2023': '/pm/projects/mmis',
     '/pm/projects/mmis-2024': '/pm/projects/mmis',
     '/pm/projects/mmis2025': '/pm/projects/mmis',
+    // 스마트 양식장 2025 · 2026을 한 프로젝트(aqua-farm)로 합치면서 예전 주소를 옮긴다
+    '/fe/projects/aqua-farm-2025': '/fe/projects/aqua-farm',
+    '/pm/projects/aqua-farm-2025': '/pm/projects/aqua-farm',
   },
   integrations: [
     react(),
     sitemap({
-      filter: (page) => !page.includes('/admin/') && !page.includes('/404'),
+      filter: (page) =>
+        !page.includes('/admin/') &&
+        !page.includes('/404') &&
+        !page.includes('/pm/notes'),
       changefreq: 'weekly',
       priority: 0.7,
       lastmod: new Date(),
