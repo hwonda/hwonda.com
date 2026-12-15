@@ -261,7 +261,7 @@ const pointRows = [
                       <>
                         <dt class="text-gray2 pt-px text-sm">{row.label}</dt>
                         <dd
-                          class={`point-body text-[15px] leading-relaxed break-keep ${row.key === 'result' ? 'text-main' : 'text-gray1'}`}
+                          class={`point-body text-[15px] leading-relaxed break-keep ${row.key === 'result' ? 'text-main' : 'text-sub'}`}
                         >
                           <MarkdownContent content={point[row.key]!.trim()} />
                         </dd>
