@@ -2307,7 +2307,7 @@ const wfMap = (x, y, w) => {
     dot(560, 584, 14, '#fff', { stroke: C.teal, sw: 5 });
   for (let i = 0; i < 9; i++)
     g += line(310 + i * 81, 600, 310 + i * 81, 610, { stroke: C.mute, sw: 2 });
-  g += bigPin(450, 36, 1) + bigPin(676, 36, 2) + bigPin(620, 548, 3);
+  g += bigPin(196, 110, 1) + bigPin(676, 36, 2) + bigPin(832, 110, 3);
   const h = (w * vh) / vw;
   return {
     svg: `<svg x="${x}" y="${y}" width="${w}" height="${h}" viewBox="-14 -14 ${vw + 28} ${vh + 28}">${g}</svg>`,
@@ -2393,12 +2393,10 @@ const overview = (b) => {
       b.group('2025 · UI/UX 전면 개편', C.coralSoft, C.coral, () => {
         b.card('실무진과 불편 사항 도출');
         b.arrow('', C.coral);
-        b.card('핵심 흐름 재설계', [
-          '네비게이션 구조 · 검색 위치 · 타임슬라이더',
-        ]);
+        b.card('핵심 흐름 재설계', ['내비게이션 구조 · 범례 · 검색']);
         b.card('PC · Mobile 공통 UX 기준');
         b.gap(6);
-        b.note('2개월 안에 개편 완료');
+        b.note('시안 확정 뒤 2개월 안에 PC 개편, 이어서 모바일');
       }),
   ]);
 };
@@ -2411,18 +2409,24 @@ duo('redesign', (b) => {
       () => b.raw(wfMap),
       () => {
         b.para('기상청 실무진과 불편 사항을 모은 뒤 고른 곳입니다');
-        b.card('네비게이션 구조', ['원하는 정보까지 가는 길'], {
+        b.card('내비게이션 구조', ['흩어진 메뉴를 왼쪽 한곳에'], {
           badge: 1,
           badgeColor: C.coral,
         });
-        b.card('검색 위치', ['지역을 찾는 입력 칸의 자리'], {
+        b.card('검색', ['열고 닫는 검색 창'], {
           badge: 2,
           badgeColor: C.coral,
         });
-        b.card('타임슬라이더', ['시간대를 옮겨 가며 보는 조작'], {
+        b.card('범례', ['이미지 대신 코드로 그린 범례'], {
           badge: 3,
           badgeColor: C.coral,
         });
+        b.note(
+          '타임슬라이더는 익숙한 조작이라 그대로 두고 색과 글꼴만 맞췄습니다',
+          {
+            fill: '#fff',
+          },
+        );
       },
     ],
     { ratios: [1.5, 1] },
@@ -2502,39 +2506,46 @@ duo('modular', (b) => {
 
 duo('decision', (b) => {
   b.title(
-    '2025 · 2개월 안에 끝내기 위한 진행 방식',
-    '기획, 디자인, 개발 사이에서 주고받는 단계를 줄였습니다',
+    '2025 · 시안을 고르게 한 과정',
+    '말로 설명하는 대신 시안을 나란히 놓고 실무진이 고르게 했습니다',
   );
   b.columns(
     [
       () =>
-        b.group('나눠서 하면', C.noteGray, C.mute, () => {
-          b.pills(['기획', '디자인', '개발'], {
+        b.group('시안 좁히기', C.noteGray, C.mute, () => {
+          b.pills(['시안 3개', '2개', '1개'], {
             chain: true,
             square: true,
             color: C.sub,
           });
-          b.note(
-            '단계마다 전달과 확인이 필요해 2개월 일정이 밀릴 수 있었습니다',
+          b.card(
+            '메뉴가 아래로 열리는 안',
+            ['하위 메뉴가 많으면 화면 밖으로 넘어감'],
             {
-              fill: '#fff',
+              strike: true,
             },
           );
+          b.card('메뉴가 오른쪽으로 열리는 안', ['최종 선택'], {
+            stroke: C.teal,
+          });
         }),
       () =>
         b.group('실제 진행', C.tealSoft, C.teal, () => {
-          b.card('실무진과 불편 사항 도출', [], {
+          b.card('고도화 방안 문서로 문제와 방향 정리', [], {
             badge: 1,
             badgeColor: C.teal,
           });
-          b.card('Figma로 시안 작성', [], { badge: 2, badgeColor: C.teal });
-          b.card('시안을 메일로 보내 실무진 확인', [], {
+          b.card('Figma로 메인 화면 시안 작성', [], {
+            badge: 2,
+            badgeColor: C.teal,
+          });
+          b.card('실무진 확인과 수정 요청 반영', [], {
             badge: 3,
             badgeColor: C.teal,
           });
           b.card('개발 · GitLab MR', [], { badge: 4, badgeColor: C.teal });
           b.gap(6);
-          b.note('기획, 디자인, 개발을 한 사람이 이어서 맡았습니다', {
+          b.note('시안 확정 뒤 PC 개편까지 2개월이 걸렸습니다', {
             rot: 0.6,
           });
         }),
